@@ -277,6 +277,27 @@
           <p>Press <kbd>P</kbd> or <kbd>ESC</kbd> to resume</p>
           <button type="button" id="restart-button">RESTART DESCENT <b>R</b></button>
         </div>
+        <div class="end-overlay victory-overlay" id="victory-overlay" aria-hidden="true">
+          <div class="end-emblem" aria-hidden="true"><span>II</span></div>
+          <p>EXPEDITION 09 // COMPLETE</p>
+          <h3>NODE LINK<br /><b>RESTORED</b></h3>
+          <div class="end-summary">
+            <div><span>NODES</span><b>02 / 02</b></div>
+            <div><span>SAMPLES</span><b id="victory-samples">4 / 4</b></div>
+            <div><span>HULL</span><b id="victory-hull">100%</b></div>
+          </div>
+          <button type="button" class="end-restart" data-restart>EXPEDITION REPLAY <b>R</b></button>
+        </div>
+        <div class="end-overlay failure-overlay" id="failure-overlay" aria-hidden="true">
+          <div class="end-emblem failure-emblem" aria-hidden="true"><span>×</span></div>
+          <p>EXPEDITION 09 // TERMINATED</p>
+          <h3>HULL FAILURE</h3>
+          <div class="failure-readout">
+            <span>INTEGRITY LOST</span>
+            <b>0%</b>
+          </div>
+          <button type="button" class="end-restart" data-restart>REINITIALIZE DESCENT <b>R</b></button>
+        </div>
         <div class="shortcut-strip" id="shortcut-strip" aria-label="Keyboard and mouse shortcuts">
           <span><kbd>WASD</kbd> THRUST</span>
           <span><kbd>SHIFT</kbd> FOCUS</span>

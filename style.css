@@ -1962,6 +1962,158 @@ h1 span {
   font-weight: 400;
 }
 
+.end-overlay {
+  position: absolute;
+  z-index: 13;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  background:
+    radial-gradient(circle at 50% 42%, rgb(20 65 57 / 34%), rgb(3 12 15 / 96%) 68%);
+  opacity: 0;
+  visibility: hidden;
+  text-align: center;
+  font-family: Consolas, "Courier New", monospace;
+  transition: opacity 280ms ease, visibility 280ms;
+}
+
+.end-overlay.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.end-emblem {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 18px;
+  place-items: center;
+  border: 1px solid rgb(132 211 180 / 58%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(75 145 123 / 24%), rgb(8 28 28 / 88%) 68%);
+  box-shadow: 0 0 28px rgb(132 211 180 / 12%);
+}
+
+.end-emblem span {
+  color: #dfeee7;
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}
+
+.end-overlay > p {
+  margin: 0 0 8px;
+  color: #7db69f;
+  font-size: 8px;
+  letter-spacing: 0.18em;
+}
+
+.end-overlay h3 {
+  margin: 0;
+  color: #edf5f1;
+  font-size: clamp(30px, 5vw, 52px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: 0.12em;
+}
+
+.end-overlay h3 b {
+  color: #8cbbaa;
+  font-size: 0.42em;
+  font-weight: 400;
+  letter-spacing: 0.28em;
+}
+
+.end-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 112px);
+  gap: 6px;
+  margin: 24px 0 20px;
+}
+
+.end-summary div,
+.failure-readout {
+  padding: 8px;
+  border: 1px solid rgb(137 184 169 / 16%);
+  background: rgb(5 22 23 / 60%);
+}
+
+.end-summary span,
+.failure-readout span {
+  display: block;
+  color: #78988b;
+  font-size: 7px;
+  letter-spacing: 0.1em;
+}
+
+.end-summary b,
+.failure-readout b {
+  display: block;
+  margin-top: 5px;
+  color: #d9e8e1;
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.end-restart {
+  min-width: 210px;
+  height: 42px;
+  border: 1px solid rgb(132 211 180 / 50%);
+  background: rgb(31 91 76 / 82%);
+  color: #dfece6;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 8px;
+  letter-spacing: 0.1em;
+}
+
+.end-restart b {
+  margin-left: 8px;
+  color: #91c9b4;
+  font-weight: 400;
+}
+
+.failure-overlay {
+  background:
+    radial-gradient(circle at 50% 42%, rgb(105 49 43 / 24%), rgb(13 12 14 / 96%) 68%);
+}
+
+.failure-emblem {
+  border-color: rgb(199 127 111 / 58%);
+  background: radial-gradient(circle, rgb(145 72 61 / 24%), rgb(28 15 16 / 88%) 68%);
+  box-shadow: 0 0 28px rgb(199 127 111 / 12%);
+}
+
+.failure-emblem span {
+  color: #dda89b;
+  font-size: 28px;
+}
+
+.failure-overlay > p {
+  color: #b47a6d;
+}
+
+.failure-overlay h3 {
+  color: #dec9c3;
+  letter-spacing: 0.18em;
+}
+
+.failure-readout {
+  width: 180px;
+  margin: 24px 0 20px;
+  border-color: rgb(199 127 111 / 22%);
+}
+
+.failure-readout b {
+  color: #dea99d;
+  font-size: 18px;
+}
+
+.failure-overlay .end-restart {
+  border-color: rgb(199 127 111 / 48%);
+  background: rgb(94 48 43 / 82%);
+}
+
 .shortcut-strip {
   position: absolute;
   z-index: 7;

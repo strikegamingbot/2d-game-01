@@ -604,6 +604,9 @@ function drawEnvironmentalAnimations(time) {
       }
     }
   }
+  if (gameState.hull <= 0) {
+      showFailure();
+  }
 }
 
 function drawThermalVent(time) {
@@ -736,6 +739,7 @@ function drawVignette() {
 
 const gameState = {
   started: false,
+  failed: false,
   depth: 4820,
   externalPressure: 482,
   crushBand: 0,
@@ -801,6 +805,33 @@ function completeNodeTwo() {
   document.querySelector(".route-line").classList.add("is-active");
   setInstrumentStatus("LEVEL COMPLETE", "online");
   setInstrumentProgram(100, "COMPLETE");
+  showVictory();
+}
+
+function showVictory() {
+  window.setTimeout(() => {
+    const processed = gameState.traySlots.filter((slot) => slot.state === "processed").length;
+    document.querySelector("#victory-samples").textContent = `${processed} / 4`;
+    document.querySelector("#victory-hull").textContent = `${gameState.hull}%`;
+    victoryOverlay.classList.add("is-active");
+    victoryOverlay.setAttribute("aria-hidden", "false");
+    playTone(330, 0.16, 0.07, "sine", 440);
+  }, 350);
+}
+
+function showFailure() {
+  if (gameState.failed) return;
+  gameState.failed = true;
+  gameState.completed = true;
+  gameState.paused = false;
+  pointer.thrust = false;
+  keys.clear();
+  failureOverlay.classList.add("is-active");
+  failureOverlay.setAttribute("aria-hidden", "false");
+  document.querySelector("#footer-status").textContent = "HULL FAILURE // EXPEDITION LOST";
+  document.querySelector(".system-status").lastChild.textContent = " VESSEL LOST";
+  setInstrumentStatus("HULL FAILURE", "critical");
+  playTone(74, 0.45, 0.12, "square", 38);
 }
 
 function resetCraft() {
@@ -1024,6 +1055,9 @@ function updateInteractionDetector(time) {
     playTone(58, 0.14, 0.06, "square", 38);
     gameState.hull = clamp(gameState.hull - 3, 0, 100);
     document.querySelector("#hull-value").textContent = `${gameState.hull}%`;
+  }
+  if (gameState.hull <= 0) {
+    showFailure();
   }
 }
 
@@ -1285,6 +1319,8 @@ const hullValue = document.querySelector("#hull-value");
 const levelIntro = document.querySelector("#level-intro");
 const levelIntroClose = document.querySelector("#level-intro-close");
 const audioToggle = document.querySelector("#audio-toggle");
+const victoryOverlay = document.querySelector("#victory-overlay");
+const failureOverlay = document.querySelector("#failure-overlay");
 
 try {
   underwaterAudio.muted = localStorage.getItem("nauticlus-audio-muted") === "true";
@@ -1350,6 +1386,10 @@ restartButton.addEventListener("click", () => {
   playButton.click();
   pauseOverlay.classList.remove("is-active");
   pauseOverlay.setAttribute("aria-hidden", "true");
+  victoryOverlay.classList.remove("is-active");
+  victoryOverlay.setAttribute("aria-hidden", "true");
+  failureOverlay.classList.remove("is-active");
+  failureOverlay.setAttribute("aria-hidden", "true");
 });
 
 playButton.addEventListener("click", () => {
@@ -1364,6 +1404,7 @@ playButton.addEventListener("click", () => {
   levelIntro.setAttribute("aria-hidden", "false");
   gameState.levelIntroActive = true;
   gameState.started = true;
+  gameState.failed = false;
   gameState.paused = false;
   pointer.active = false;
   pointer.thrust = false;
@@ -1456,6 +1497,10 @@ playButton.addEventListener("click", () => {
   document.querySelector("#interaction-object").textContent = "NO CONTACT";
   footerStatus.textContent = "DIVE SEQUENCE ACTIVE";
   document.querySelector(".system-status").lastChild.textContent = " DESCENT ACTIVE";
+  victoryOverlay.classList.remove("is-active");
+  victoryOverlay.setAttribute("aria-hidden", "true");
+  failureOverlay.classList.remove("is-active");
+  failureOverlay.setAttribute("aria-hidden", "true");
 });
 
 levelIntroClose.addEventListener("click", () => {
@@ -1523,6 +1568,10 @@ document.addEventListener("keydown", (event) => {
 document.addEventListener("keyup", (event) => {
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
   keys.delete(key);
+});
+
+document.querySelectorAll("[data-restart]").forEach((button) => {
+  button.addEventListener("click", () => playButton.click());
 });
 
 document.querySelectorAll(".touch-controls button").forEach((button) => {
