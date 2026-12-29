@@ -993,6 +993,107 @@ h1 span {
   box-shadow: 0 0 12px rgb(133 221 184 / 75%);
 }
 
+.pause-overlay {
+  position: absolute;
+  z-index: 12;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: rgb(2 12 14 / 82%);
+  backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 180ms ease;
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.pause-overlay.is-active {
+  opacity: 1;
+  visibility: visible;
+}
+
+.pause-overlay span {
+  color: #75b79f;
+  font-size: 8px;
+  letter-spacing: 0.18em;
+}
+
+.pause-overlay h3 {
+  margin: 8px 0 10px;
+  color: #e6f1eb;
+  font-size: clamp(30px, 6vw, 54px);
+  font-weight: 300;
+  letter-spacing: 0.22em;
+  text-indent: 0.22em;
+}
+
+.pause-overlay p {
+  margin: 0 0 20px;
+  color: #91a99f;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.pause-overlay kbd,
+.shortcut-strip kbd {
+  display: inline-grid;
+  min-width: 24px;
+  height: 24px;
+  margin: 0 3px;
+  place-items: center;
+  border: 1px solid rgb(135 194 175 / 30%);
+  background: rgb(17 43 40 / 74%);
+  color: #bcd7cb;
+  font-family: inherit;
+  font-size: 8px;
+}
+
+.pause-overlay button {
+  min-width: 180px;
+  height: 42px;
+  border: 1px solid rgb(126 202 178 / 44%);
+  background: rgb(22 66 58 / 78%);
+  color: #d9e9e1;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+}
+
+.pause-overlay button b {
+  margin-left: 8px;
+  color: #75b69f;
+  font-weight: 400;
+}
+
+.shortcut-strip {
+  position: absolute;
+  z-index: 7;
+  bottom: 14px;
+  left: 50%;
+  display: none;
+  align-items: center;
+  gap: 14px;
+  transform: translateX(-50%);
+  color: #78978a;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 7px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.play-hud.is-active ~ .shortcut-strip {
+  display: flex;
+}
+
+.shortcut-strip kbd {
+  min-width: 18px;
+  height: 18px;
+  margin: 0 2px 0 0;
+  font-size: 7px;
+}
+
 @media (max-width: 700px) {
   .game-shell {
     width: calc(100% - 32px);
@@ -1158,6 +1259,10 @@ h1 span {
 
   .integrity-card {
     min-width: 94px;
+  }
+
+  .shortcut-strip {
+    display: none !important;
   }
 }
 

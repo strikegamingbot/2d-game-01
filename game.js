@@ -22,6 +22,7 @@ const flora = [
 let width = 0;
 let height = 0;
 let animationFrame = 0;
+const pointer = { x: 0, y: 0, active: false, thrust: false };
 
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
@@ -369,6 +370,7 @@ function drawVignette() {
 const gameState = {
   started: false,
   completed: false,
+  paused: false,
   docked: false,
   trayLoaded: false,
   valves: new Set(),
@@ -475,6 +477,28 @@ function drawSubmersible(time) {
   context.restore();
 }
 
+function drawPointerGuide(time) {
+  if (!pointer.active || !gameState.started || gameState.paused) {
+    return;
+  }
+  context.save();
+  context.translate(pointer.x, pointer.y);
+  context.strokeStyle = pointer.thrust ? "rgba(155, 240, 202, 0.8)" : "rgba(155, 240, 202, 0.42)";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.arc(0, 0, pointer.thrust ? 10 : 7, 0, Math.PI * 2);
+  context.moveTo(-15, 0);
+  context.lineTo(-6, 0);
+  context.moveTo(15, 0);
+  context.lineTo(6, 0);
+  context.moveTo(0, -15);
+  context.lineTo(0, -6);
+  context.moveTo(0, 15);
+  context.lineTo(0, 6);
+  context.stroke();
+  context.restore();
+}
+
 function drawJellyfish(time) {
   for (const jelly of jellyfish) {
     const baseX = jelly.x * width + Math.sin(time * 0.00018 + jelly.phase) * 18;
@@ -513,7 +537,7 @@ function drawJellyfish(time) {
 }
 
 function updateGame(time) {
-  if (!gameState.started || gameState.completed) {
+  if (!gameState.started || gameState.completed || gameState.paused) {
     return;
   }
 
@@ -529,6 +553,15 @@ function updateGame(time) {
 
   let ax = (right ? 1 : 0) - (left ? 1 : 0);
   let ay = (down ? 1 : 0) - (up ? 1 : 0);
+  if (pointer.thrust && pointer.active && !ax && !ay) {
+    const pointerDx = pointer.x - craft.x;
+    const pointerDy = pointer.y - craft.y;
+    const pointerDistance = Math.hypot(pointerDx, pointerDy);
+    if (pointerDistance > 8) {
+      ax = pointerDx / pointerDistance;
+      ay = pointerDy / pointerDistance;
+    }
+  }
   if (ax && ay) {
     ax *= 0.707;
     ay *= 0.707;
@@ -590,6 +623,7 @@ function render(time) {
   if (gameState.started) {
     drawSubmersible(time);
   }
+  drawPointerGuide(time);
   drawVignette();
   animationFrame = window.requestAnimationFrame(render);
 }
@@ -597,6 +631,39 @@ function render(time) {
 window.addEventListener("resize", resizeCanvas);
 resizeCanvas();
 animationFrame = window.requestAnimationFrame(render);
+
+canvas.addEventListener("pointermove", (event) => {
+  if (!gameState.started) {
+    return;
+  }
+  const bounds = canvas.getBoundingClientRect();
+  pointer.x = event.clientX - bounds.left;
+  pointer.y = event.clientY - bounds.top;
+  pointer.active = true;
+});
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (!gameState.started || gameState.paused) {
+    return;
+  }
+  const bounds = canvas.getBoundingClientRect();
+  pointer.x = event.clientX - bounds.left;
+  pointer.y = event.clientY - bounds.top;
+  pointer.active = true;
+  pointer.thrust = true;
+  canvas.setPointerCapture?.(event.pointerId);
+});
+
+canvas.addEventListener("pointerup", () => {
+  pointer.thrust = false;
+});
+
+canvas.addEventListener("pointerleave", () => {
+  pointer.active = false;
+  pointer.thrust = false;
+});
+
+canvas.addEventListener("contextmenu", (event) => event.preventDefault());
 
 window.addEventListener("pagehide", () => {
   window.cancelAnimationFrame(animationFrame);
@@ -611,6 +678,8 @@ const footerStatus = document.querySelector("#footer-status");
 const playHud = document.querySelector("#play-hud");
 const objectiveText = document.querySelector("#objective-text");
 const hullValue = document.querySelector("#hull-value");
+const pauseOverlay = document.querySelector("#pause-overlay");
+const restartButton = document.querySelector("#restart-button");
 
 function closeInstructions() {
   instructionsPanel.classList.remove("is-open");
@@ -632,11 +701,36 @@ instructionsClose.addEventListener("click", () => {
   instructionsButton.focus();
 });
 
+function togglePause() {
+  gameState.paused = !gameState.paused;
+  pauseOverlay.classList.toggle("is-active", gameState.paused);
+  pauseOverlay.setAttribute("aria-hidden", String(!gameState.paused));
+  pointer.thrust = false;
+  keys.clear();
+  if (gameState.paused) {
+    footerStatus.textContent = "EXPEDITION SUSPENDED";
+  } else {
+    footerStatus.textContent = gameState.completed ? "DOCKING SEQUENCE COMPLETE" : "DIVE SEQUENCE ACTIVE";
+    gameState.lastTime = performance.now();
+  }
+}
+
+restartButton.addEventListener("click", () => {
+  playButton.click();
+  pauseOverlay.classList.remove("is-active");
+  pauseOverlay.setAttribute("aria-hidden", "true");
+});
+
 playButton.addEventListener("click", () => {
   closeInstructions();
   titleScreen.classList.add("is-leaving");
   playHud.classList.add("is-active");
   gameState.started = true;
+  gameState.paused = false;
+  pointer.active = false;
+  pointer.thrust = false;
+  pauseOverlay.classList.remove("is-active");
+  pauseOverlay.setAttribute("aria-hidden", "true");
   gameState.completed = false;
   gameState.docked = false;
   gameState.trayLoaded = false;
@@ -671,10 +765,48 @@ document.addEventListener("keydown", (event) => {
   if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Shift", "w", "a", "s", "d"].includes(key)) {
     keys.add(key);
   }
-  if (event.key === "Escape") {
-    closeInstructions();
-    autoclaveConsole.classList.remove("is-open");
-    autoclaveConsole.setAttribute("aria-hidden", "true");
+  if (event.repeat) {
+    return;
+  }
+  if (event.key === "Escape" || key === "p") {
+    if (instructionsPanel.classList.contains("is-open")) {
+      closeInstructions();
+      instructionsButton.focus();
+      return;
+    }
+    if (autoclaveConsole.classList.contains("is-open") && event.key === "Escape") {
+      autoclaveConsole.classList.remove("is-open");
+      autoclaveConsole.setAttribute("aria-hidden", "true");
+      return;
+    }
+    if (gameState.started) {
+      togglePause();
+    }
+  }
+  if (key === "h" && gameState.started) {
+    const isOpen = instructionsPanel.classList.toggle("is-open");
+    instructionsPanel.setAttribute("aria-hidden", String(!isOpen));
+    instructionsButton.setAttribute("aria-expanded", String(isOpen));
+  }
+  if (key === "r" && gameState.started) {
+    playButton.click();
+  }
+  if (key === "c" && gameState.docked) {
+    autoclaveConsole.classList.toggle("is-open");
+    autoclaveConsole.setAttribute("aria-hidden", String(!autoclaveConsole.classList.contains("is-open")));
+  }
+  if (key === "t" && autoclaveConsole.classList.contains("is-open")) {
+    loadTrayButton.click();
+  }
+  if (key === "i" && autoclaveConsole.classList.contains("is-open")) {
+    initiateButton.click();
+  }
+  if (["1", "2", "3"].includes(key) && autoclaveConsole.classList.contains("is-open")) {
+    if (event.altKey) {
+      document.querySelector(`.valves [data-valve="${key}"]`)?.click();
+    } else {
+      document.querySelector(`.chamber-card[data-chamber="${["alpha", "beta", "gamma"][Number(key) - 1]}"]`)?.click();
+    }
   }
 });
 
