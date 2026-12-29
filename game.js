@@ -822,6 +822,9 @@ playButton.addEventListener("click", () => {
   document.querySelector("#initiate-cycle").disabled = true;
   setGaugePressure(0);
   setGaugeTemperature(4);
+  setInstrumentProgram(0, "STANDBY");
+  instrumentTimer.textContent = "00:00";
+  setInstrumentStatus("STANDBY", "idle");
   pressureTarget.value = "11.1";
   pressureTargetOutput.textContent = "11.1 BAR";
   temperatureTarget.value = "121";
@@ -935,6 +938,14 @@ const gaugeNeedle = document.querySelector("#gauge-needle");
 const pressureState = document.querySelector("#pressure-state");
 const temperatureProgress = document.querySelector("#temperature-progress");
 const temperatureState = document.querySelector("#temperature-state");
+const instrumentPressure = document.querySelector("#instrument-pressure");
+const instrumentProgram = document.querySelector("#instrument-program");
+const instrumentTimer = document.querySelector("#instrument-timer");
+const instrumentStatus = document.querySelector("#instrument-status");
+const pressureLamp = document.querySelector("#pressure-lamp");
+const programLamp = document.querySelector("#program-lamp");
+const timerLamp = document.querySelector("#timer-lamp");
+const statusLamp = document.querySelector("#status-lamp");
 const pressureTarget = document.querySelector("#pressure-target");
 const pressureTargetOutput = document.querySelector("#pressure-target-output");
 const temperatureTarget = document.querySelector("#temperature-target");
@@ -972,19 +983,58 @@ function setGaugePressure(bar) {
   centralGauge.setAttribute("aria-valuenow", pressure.toFixed(1));
   gaugeNeedle.style.transform = `rotate(${needleAngle}deg)`;
   pressureValue.textContent = pressure.toFixed(1);
+  instrumentPressure.textContent = `${pressure.toFixed(1)} BAR`;
   centralGauge.classList.remove("is-warning", "is-critical");
+  pressureLamp.className = "";
 
   if (pressure < 4) {
     pressureState.textContent = "STANDBY";
+    pressureLamp.classList.remove("is-warning", "is-critical");
   } else if (pressure < 11) {
     pressureState.textContent = "BUILDING";
+    pressureLamp.classList.add("is-warning");
   } else if (pressure < 14) {
     centralGauge.classList.add("is-warning");
     pressureState.textContent = "NOMINAL";
+    pressureLamp.classList.add("is-online");
   } else {
     centralGauge.classList.add("is-critical");
     pressureState.textContent = "OVER LIMIT";
+    pressureLamp.classList.add("is-critical");
   }
+}
+
+function formatCycleTimer(percent, speed) {
+  const totalSeconds = Math.max(1, Math.round(100 / Math.max(1, speed)));
+  const elapsedSeconds = Math.round(totalSeconds * percent / 100);
+  const remainingSeconds = Math.max(0, totalSeconds - elapsedSeconds);
+  const minutes = Math.floor(remainingSeconds / 60);
+  const seconds = remainingSeconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+}
+
+function setInstrumentProgram(percent, status) {
+  const programNumber = percent < 29 ? "P-01" : percent < 68 ? "P-02" : percent < 100 ? "P-03" : "P-04";
+  const programLabel =
+    percent < 29 ? "PRESSURIZE" :
+    percent < 68 ? "HEATING" :
+    percent < 100 ? "STERILIZE" :
+    status;
+  instrumentProgram.textContent = `${programNumber} ${programLabel}`;
+  programLamp.className = percent >= 100 ? "is-online" : "is-warning";
+  instrumentTimer.textContent = formatCycleTimer(percent, gameState.cycleSpeed);
+}
+
+function setInstrumentStatus(status, state = "idle") {
+  instrumentStatus.textContent = status;
+  statusLamp.className =
+    state === "online" ? "is-online" :
+    state === "warning" ? "is-warning" :
+    state === "critical" ? "is-critical" : "";
+  timerLamp.className =
+    state === "online" ? "is-online" :
+    state === "warning" ? "is-warning" :
+    state === "critical" ? "is-critical" : "";
 }
 
 function setGaugeTemperature(celsius) {
@@ -1109,6 +1159,13 @@ function updateAutoclaveReadiness() {
   initiateButton.disabled = !ready;
   document.querySelector("#console-status").textContent =
     ballast.imbalance >= 60 ? "UNSTABLE" : ready ? "READY" : "LINKED";
+  if (ballast.imbalance >= 60) {
+    setInstrumentStatus("UNSTABLE", "critical");
+  } else if (ready) {
+    setInstrumentStatus("READY", "online");
+  } else {
+    setInstrumentStatus("LINKED", "warning");
+  }
   if (ready) {
     setGaugeTemperature(gameState.temperatureTarget);
   } else if (gameState.trayLoaded) {
@@ -1129,6 +1186,8 @@ initiateButton.addEventListener("click", () => {
   document.querySelector("#ballast-level").disabled = true;
   document.querySelector("#ballast-purge").disabled = true;
   document.querySelectorAll(".ballast-tank").forEach((tank) => { tank.disabled = true; });
+  setInstrumentStatus("RUNNING", "online");
+  setInstrumentProgram(0, "START");
   autoclaveConsole.classList.remove("is-open");
   autoclaveConsole.setAttribute("aria-hidden", "true");
   const overlay = document.querySelector("#cycle-overlay");
@@ -1154,6 +1213,7 @@ initiateButton.addEventListener("click", () => {
     cycleLabel.textContent = label;
     setGaugePressure(gameState.pressureTarget * (0.7 + (next * 0.3) / 100));
     setGaugeTemperature(4 + ((gameState.temperatureTarget - 4) * next) / 100);
+    setInstrumentProgram(next, "RUNNING");
     updateTrayProgress(next);
 
     if (next >= target) {
@@ -1172,6 +1232,8 @@ initiateButton.addEventListener("click", () => {
           gameState.temperatureTarget >= 100 &&
           getBallastMetrics().imbalance < 60;
         document.querySelector("#console-status").textContent = validSterilization ? "COMPLETE" : "VALIDATION FAILED";
+        setInstrumentStatus(validSterilization ? "COMPLETE" : "FAILED", validSterilization ? "online" : "critical");
+        setInstrumentProgram(100, validSterilization ? "COMPLETE" : "FAILED");
         initiateButton.disabled = true;
         initiateButton.querySelector("b").textContent =
           validSterilization ? "CYCLE COMPLETE" : "VALIDATION FAILED";

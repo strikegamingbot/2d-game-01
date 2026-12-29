@@ -196,6 +196,28 @@
               <input id="cycle-speed" type="range" min="1" max="4" step="0.5" value="1" />
             </label>
           </div>
+          <div class="instrument-strip" id="instrument-strip" aria-label="Sterilization indicators">
+            <div class="instrument-cell pressure-instrument">
+              <span>PRESSURE</span>
+              <b id="instrument-pressure">0.0 BAR</b>
+              <i id="pressure-lamp"></i>
+            </div>
+            <div class="instrument-cell program-instrument">
+              <span>PROGRAM</span>
+              <b id="instrument-program">P-00 STANDBY</b>
+              <i id="program-lamp"></i>
+            </div>
+            <div class="instrument-cell timer-instrument">
+              <span>TIME REMAINING</span>
+              <b id="instrument-timer">00:00</b>
+              <i id="timer-lamp"></i>
+            </div>
+            <div class="instrument-cell status-instrument">
+              <span>SYSTEM STATUS</span>
+              <b id="instrument-status">STANDBY</b>
+              <i id="status-lamp"></i>
+            </div>
+          </div>
           <button class="initiate-button" id="initiate-cycle" type="button" disabled>
             <span>INITIATE</span><b>AUTOCLAVE CYCLE</b>
           </button>

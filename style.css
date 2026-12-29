@@ -1324,6 +1324,74 @@ h1 span {
   background: #dfa292;
 }
 
+.instrument-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.instrument-cell {
+  position: relative;
+  min-height: 48px;
+  padding: 7px 22px 6px 8px;
+  border: 1px solid rgb(137 184 169 / 16%);
+  background: rgb(3 16 18 / 62%);
+}
+
+.instrument-cell span,
+.instrument-cell b {
+  display: block;
+}
+
+.instrument-cell span {
+  margin-bottom: 5px;
+  color: #78988b;
+  font-size: 6px;
+  letter-spacing: 0.1em;
+}
+
+.instrument-cell b {
+  overflow: hidden;
+  color: #d2e5db;
+  font-size: 8px;
+  font-weight: 400;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.instrument-cell i {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border: 1px solid #557268;
+  border-radius: 50%;
+  background: #1a2e2b;
+  transition: background 180ms ease, box-shadow 180ms ease;
+}
+
+.instrument-cell i.is-online {
+  border-color: #93d7bc;
+  background: #86d3b4;
+  box-shadow: 0 0 9px rgb(134 211 180 / 60%);
+}
+
+.instrument-cell i.is-warning {
+  border-color: #d1b56e;
+  background: #caa963;
+  box-shadow: 0 0 9px rgb(202 169 99 / 55%);
+}
+
+.instrument-cell i.is-critical {
+  border-color: #c17d6d;
+  background: #b56b5b;
+  box-shadow: 0 0 9px rgb(181 107 91 / 55%);
+}
+
 .initiate-button {
   height: 47px;
   margin-top: 8px;
@@ -1640,6 +1708,15 @@ h1 span {
   .system-controls label > span {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .instrument-strip {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+  }
+
+  .instrument-cell {
+    min-height: 42px;
   }
 
   .ballast-tanks {
