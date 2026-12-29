@@ -24,6 +24,14 @@ let height = 0;
 let animationFrame = 0;
 const pointer = { x: 0, y: 0, active: false, thrust: false };
 
+const bubbles = Array.from({ length: 38 }, (_, index) => ({
+  x: ((index * 61.73) % 101) / 101,
+  y: ((index * 37.19) % 97) / 97,
+  radius: 1 + ((index * 9) % 19) / 6,
+  speed: 0.018 + ((index * 5) % 14) / 900,
+  phase: index * 0.91,
+}));
+
 const underwaterAudio = {
   context: null,
   master: null,
@@ -499,6 +507,103 @@ function drawNodeTwo(time) {
   context.textAlign = "center";
   context.fillText("N-02", 0, 32);
   context.restore();
+}
+
+function drawEnvironmentalAnimations(time) {
+  const seconds = time / 1000;
+  const pressureStrength = clamp((gameState.pressureTarget - 4) / 11, 0.1, 1);
+  const activeCycle = gameState.cycleRunning;
+  const ventIntensity = 0.7 + Math.sin(seconds * 1.8) * 0.18;
+
+  for (const bubble of bubbles) {
+    const y = ((bubble.y * height - time * bubble.speed) % height + height) % height;
+    const x = bubble.x * width + Math.sin(seconds * 1.1 + bubble.phase) * (4 + bubble.radius);
+    context.strokeStyle = `rgba(166, 220, 202, ${0.12 + bubble.radius * 0.018})`;
+    context.lineWidth = 0.7;
+    context.beginPath();
+    context.arc(x, y, bubble.radius, 0, Math.PI * 2);
+    context.stroke();
+    if (bubble.radius > 2.2) {
+      context.beginPath();
+      context.moveTo(x - bubble.radius * 0.45, y - bubble.radius * 0.35);
+      context.lineTo(x - bubble.radius * 0.12, y - bubble.radius * 0.7);
+      context.stroke();
+    }
+  }
+
+  const ventX = width * 0.86;
+  const ventY = height * 0.795;
+  context.save();
+  for (let particle = 0; particle < 18; particle += 1) {
+    const life = (seconds * (0.16 + particle % 4 * 0.018) + particle * 0.137) % 1;
+    const rise = life * height * 0.24;
+    const spread = Math.sin(particle * 2.1 + seconds * 2.2) * (6 + life * 16);
+    const radius = 3 + life * 10;
+    context.beginPath();
+    context.arc(ventX + spread, ventY - rise, radius, 0, Math.PI * 2);
+    context.fillStyle = `rgba(166, 219, 198, ${0.13 * (1 - life) * ventIntensity})`;
+    context.fill();
+  }
+  context.restore();
+
+  if (activeCycle || gameState.valves.size > 0) {
+    const stationX = width * 0.52;
+    const stationY = height * 0.625;
+    const steamSources = [
+      [stationX - width * 0.105, stationY - height * 0.06],
+      [stationX + width * 0.105, stationY - height * 0.06],
+      [stationX - width * 0.035, stationY - height * 0.095],
+    ];
+    for (let sourceIndex = 0; sourceIndex < steamSources.length; sourceIndex += 1) {
+      const [sourceX, sourceY] = steamSources[sourceIndex];
+      for (let steamIndex = 0; steamIndex < 7; steamIndex += 1) {
+        const life = (seconds * (0.38 + pressureStrength * 0.18) + steamIndex * 0.143 + sourceIndex * 0.21) % 1;
+        const drift = Math.sin(seconds * 2.4 + steamIndex * 1.7 + sourceIndex) * (5 + life * 12);
+        const radius = 2 + life * (9 + pressureStrength * 5);
+        context.beginPath();
+        context.arc(sourceX + drift, sourceY - life * height * 0.13, radius, 0, Math.PI * 2);
+        context.fillStyle = `rgba(202, 229, 216, ${0.12 * (1 - life) * pressureStrength})`;
+        context.fill();
+      }
+    }
+
+    context.save();
+    context.translate(stationX, stationY);
+    for (let ring = 0; ring < 3; ring += 1) {
+      const ringProgress = (seconds * (0.32 + pressureStrength * 0.16) + ring * 0.34) % 1;
+      context.strokeStyle = `rgba(164, 229, 202, ${0.24 * (1 - ringProgress)})`;
+      context.lineWidth = 1;
+      context.beginPath();
+      context.ellipse(
+        0,
+        0,
+        height * (0.07 + ringProgress * 0.11),
+        height * (0.055 + ringProgress * 0.09),
+        0,
+        0,
+        Math.PI * 2,
+      );
+      context.stroke();
+    }
+    context.restore();
+
+    for (let chamber = 0; chamber < 3; chamber += 1) {
+      const chamberX = stationX - width * 0.078 + chamber * width * 0.078;
+      for (let bleed = 0; bleed < 3; bleed += 1) {
+        const life = (seconds * 0.5 + bleed * 0.28 + chamber * 0.11) % 1;
+        context.beginPath();
+        context.arc(
+          chamberX + Math.sin(seconds * 3 + bleed + chamber) * 4,
+          stationY - 28 - life * 34,
+          1.5 + life * 4,
+          0,
+          Math.PI * 2,
+        );
+        context.fillStyle = `rgba(218, 236, 226, ${0.16 * (1 - life)})`;
+        context.fill();
+      }
+    }
+  }
 }
 
 function drawThermalVent(time) {
@@ -1107,6 +1212,7 @@ function render(time) {
   drawBioluminescence(time);
   drawJellyfish(time);
   drawMotes(time);
+  drawEnvironmentalAnimations(time);
   updateGame(time);
   drawDepthGradient(time);
   drawSonarSweep(time);
