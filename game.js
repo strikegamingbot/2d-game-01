@@ -373,6 +373,12 @@ const gameState = {
   paused: false,
   docked: false,
   trayLoaded: false,
+  traySlots: [
+    { state: "empty", progress: 0 },
+    { state: "empty", progress: 0 },
+    { state: "empty", progress: 0 },
+    { state: "empty", progress: 0 },
+  ],
   valves: new Set(),
   cycleRunning: false,
   pressureTarget: 11.1,
@@ -802,6 +808,15 @@ playButton.addEventListener("click", () => {
   document.querySelector("#autoclave-console").setAttribute("aria-hidden", "true");
   document.querySelector("#console-status").textContent = "OFFLINE";
   document.querySelectorAll(".tray-rack span").forEach((slot) => slot.classList.remove("loaded"));
+  document.querySelectorAll(".tray-rack span").forEach((slot) => slot.classList.remove("loaded", "processed", "failed"));
+  document.querySelectorAll(".tray-rack span i").forEach((fill) => { fill.style.height = "0"; });
+  gameState.traySlots = [
+    { state: "empty", progress: 0 },
+    { state: "empty", progress: 0 },
+    { state: "empty", progress: 0 },
+    { state: "empty", progress: 0 },
+  ];
+  updateTrayStatus();
   document.querySelectorAll(".valves button").forEach((valve) => valve.classList.remove("is-open"));
   document.querySelector("#load-tray").disabled = false;
   document.querySelector("#initiate-cycle").disabled = true;
@@ -826,6 +841,8 @@ playButton.addEventListener("click", () => {
   gameState.temperatureTarget = 121;
   gameState.cycleSpeed = 1;
   document.querySelector("#objective-progress").style.width = "0%";
+  document.querySelector("#cycle-percent").textContent = "0%";
+  document.querySelector("#cycle-progress").style.width = "0%";
   document.querySelector("#initiate-cycle").querySelector("b").textContent = "AUTOCLAVE CYCLE";
   document.querySelectorAll(".chamber-card i").forEach((status, index) => {
     status.classList.remove("ready");
@@ -1026,7 +1043,11 @@ loadTrayButton.addEventListener("click", () => {
   }
   gameState.trayLoaded = true;
   document.querySelectorAll(".tray-rack span").forEach((slot, index) => {
-    window.setTimeout(() => slot.classList.add("loaded"), index * 90);
+    window.setTimeout(() => {
+      slot.classList.add("loaded");
+      gameState.traySlots[index].state = "loaded";
+      updateTrayStatus();
+    }, index * 90);
   });
   loadTrayButton.textContent = "CORE SAMPLE LOADED";
   loadTrayButton.disabled = true;
@@ -1052,6 +1073,35 @@ document.querySelectorAll(".valves button").forEach((valve) => {
     updateAutoclaveReadiness();
   });
 });
+
+function updateTrayStatus() {
+  const loaded = gameState.traySlots.filter((slot) => slot.state !== "empty").length;
+  const processed = gameState.traySlots.filter((slot) => slot.state === "processed").length;
+  const failed = gameState.traySlots.filter((slot) => slot.state === "failed").length;
+  const trayStatus = document.querySelector("#tray-status");
+  if (processed === 4) {
+    trayStatus.querySelector("span").textContent = "STERILIZATION COMPLETE";
+  } else if (failed > 0) {
+    trayStatus.querySelector("span").textContent = "VALIDATION FAILED";
+  } else if (loaded === 4) {
+    trayStatus.querySelector("span").textContent = "PROCESSING 4 SAMPLES";
+  } else if (loaded > 0) {
+    trayStatus.querySelector("span").textContent = "LOADING CORE SAMPLES";
+  } else {
+    trayStatus.querySelector("span").textContent = "TRAY EMPTY";
+  }
+  trayStatus.querySelector("b").textContent = `${processed || loaded} / 4`;
+}
+
+function updateTrayProgress(percent) {
+  document.querySelectorAll(".tray-rack span").forEach((slot, index) => {
+    const slotOffset = index * 3;
+    const slotProgress = clamp(percent - slotOffset, 0, 100);
+    gameState.traySlots[index].progress = slotProgress;
+    slot.querySelector("i").style.height = `${slotProgress}%`;
+  });
+  updateTrayStatus();
+}
 
 function updateAutoclaveReadiness() {
   const ballast = getBallastMetrics();
@@ -1104,6 +1154,7 @@ initiateButton.addEventListener("click", () => {
     cycleLabel.textContent = label;
     setGaugePressure(gameState.pressureTarget * (0.7 + (next * 0.3) / 100));
     setGaugeTemperature(4 + ((gameState.temperatureTarget - 4) * next) / 100);
+    updateTrayProgress(next);
 
     if (next >= target) {
       stageIndex += 1;
@@ -1115,9 +1166,15 @@ initiateButton.addEventListener("click", () => {
         overlay.setAttribute("aria-hidden", "true");
         autoclaveConsole.classList.add("is-open");
         autoclaveConsole.setAttribute("aria-hidden", "false");
-        document.querySelector("#console-status").textContent = "COMPLETE";
+        const validSterilization =
+          gameState.pressureTarget >= 11 &&
+          gameState.pressureTarget <= 13.5 &&
+          gameState.temperatureTarget >= 100 &&
+          getBallastMetrics().imbalance < 60;
+        document.querySelector("#console-status").textContent = validSterilization ? "COMPLETE" : "VALIDATION FAILED";
         initiateButton.disabled = true;
-        initiateButton.querySelector("b").textContent = "CYCLE COMPLETE";
+        initiateButton.querySelector("b").textContent =
+          validSterilization ? "CYCLE COMPLETE" : "VALIDATION FAILED";
         pressureTarget.disabled = false;
         temperatureTarget.disabled = false;
         cycleSpeed.disabled = false;
@@ -1125,11 +1182,30 @@ initiateButton.addEventListener("click", () => {
         footerStatus.textContent = "SPECIMEN STERILIZED";
         document.querySelector(".system-status").lastChild.textContent = " CYCLE COMPLETE";
         document.querySelectorAll(".chamber-card").forEach((card) => {
-          card.querySelector("i").textContent = card.dataset.chamber === gameState.selectedChamber ? "PROCESSED" : "SEALED";
-          if (card.dataset.chamber === gameState.selectedChamber) {
+          card.querySelector("i").textContent =
+            card.dataset.chamber === gameState.selectedChamber
+              ? validSterilization ? "PROCESSED" : "REJECTED"
+              : "SEALED";
+          if (validSterilization && card.dataset.chamber === gameState.selectedChamber) {
             card.querySelector("i").classList.add("ready");
           }
         });
+        document.querySelectorAll(".tray-rack span").forEach((slot, index) => {
+          slot.classList.remove("loaded", "processed", "failed");
+          slot.classList.add(validSterilization ? "processed" : "failed");
+          gameState.traySlots[index].state = validSterilization ? "processed" : "failed";
+          slot.querySelector("i").style.height = "100%";
+        });
+        updateTrayStatus();
+        if (validSterilization) {
+          objectiveText.textContent = "4 of 4 samples sterilized";
+          footerStatus.textContent = "SPECIMEN STERILIZED";
+          document.querySelector(".system-status").lastChild.textContent = " CYCLE COMPLETE";
+        } else {
+          objectiveText.textContent = "Sterilization parameters failed";
+          footerStatus.textContent = "RECALIBRATE CHAMBER";
+          document.querySelector(".system-status").lastChild.textContent = " VALIDATION FAILED";
+        }
       }, 900);
     }
   }, 40);

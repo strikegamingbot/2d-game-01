@@ -945,6 +945,63 @@ h1 span {
   box-shadow: 0 0 12px rgb(113 205 170 / 20%);
 }
 
+.tray-rack span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.tray-rack span i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 0;
+  background: linear-gradient(0deg, rgb(118 214 173 / 70%), rgb(118 214 173 / 14%));
+  transition: height 120ms linear;
+}
+
+.tray-rack span b {
+  position: relative;
+  z-index: 2;
+  color: #78988b;
+  font-size: 6px;
+  font-weight: 400;
+}
+
+.tray-rack span.loaded b,
+.tray-rack span.processed b {
+  color: #d9ede3;
+}
+
+.tray-rack span.processed {
+  border-color: #90dab9;
+  background: #1c5949;
+  box-shadow: 0 0 10px rgb(118 214 173 / 28%);
+}
+
+.tray-rack span.failed {
+  border-color: #ad7465;
+  background: #4a302b;
+  box-shadow: 0 0 10px rgb(173 116 101 / 20%);
+}
+
+.tray-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 5px;
+  color: #78988b;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.tray-status b {
+  color: #b5cbbf;
+  font-weight: 400;
+}
+
 .console-action,
 .initiate-button {
   width: 100%;
