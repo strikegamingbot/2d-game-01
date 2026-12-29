@@ -26,6 +26,8 @@ body {
   min-width: 320px;
   min-height: 100vh;
   margin: 0;
+  overflow-x: hidden;
+  overscroll-behavior: none;
   background:
     radial-gradient(ellipse at 50% 30%, rgb(12 49 53 / 24%), transparent 58%),
     repeating-linear-gradient(0deg, transparent 0 3px, rgb(142 211 192 / 1.2%) 4px),
@@ -280,6 +282,9 @@ h1 span {
   width: 100%;
   height: min(68vh, 660px);
   min-height: 360px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .environment-readout,
@@ -921,6 +926,8 @@ input:focus-visible {
   color: #b7d3c7;
   font-family: Consolas, monospace;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .touch-controls button:nth-child(1) {

@@ -603,6 +603,9 @@ function drawEnvironmentalAnimations(time) {
         context.fill();
       }
     }
+    if (gameState.hull <= 0) {
+      showFailure();
+    }
   }
   if (gameState.hull <= 0) {
       showFailure();
@@ -1196,16 +1199,19 @@ function updateGame(time) {
 
   if (distance < 72) {
     if (gameState.nodeStage === 1) {
+      const wasConnected = gameState.nodeOneConnected;
       gameState.docked = true;
       gameState.nodeOneConnected = true;
-      playDock();
+      if (!wasConnected) {
+        playDock();
+      }
       document.querySelector("#objective-text").textContent = "Autoclave Node I linked";
       document.querySelector("#footer-status").textContent = "NODE I // DOCKED";
       document.querySelector(".system-status").lastChild.textContent = " NODE I LINKED";
       document.querySelector("#node-one-hud").classList.remove("is-active");
       document.querySelector("#node-one-hud").classList.add("is-complete");
       const consolePanel = document.querySelector("#autoclave-console");
-      if (!consolePanel.classList.contains("is-open")) {
+      if (!wasConnected && !consolePanel.classList.contains("is-open")) {
         consolePanel.classList.add("is-open");
         consolePanel.setAttribute("aria-hidden", "false");
         document.querySelector("#console-status").textContent = "LINKED";
@@ -1368,6 +1374,9 @@ instructionsClose.addEventListener("click", () => {
 });
 
 function togglePause() {
+  if (gameState.completed || gameState.failed || gameState.levelIntroActive) {
+    return;
+  }
   gameState.paused = !gameState.paused;
   playTone(gameState.paused ? 110 : 260, 0.12, 0.05, "triangle", gameState.paused ? 82 : 180);
   pauseOverlay.classList.toggle("is-active", gameState.paused);
