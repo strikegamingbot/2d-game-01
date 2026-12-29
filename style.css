@@ -126,6 +126,66 @@ h1 span {
   gap: 22px;
 }
 
+.audio-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 27px;
+  padding: 0 8px;
+  border: 1px solid rgb(132 178 162 / 20%);
+  background: rgb(5 20 23 / 62%);
+  color: #91ada1;
+  cursor: pointer;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
+.audio-toggle b {
+  font-weight: 400;
+}
+
+.audio-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 10px;
+  height: 9px;
+}
+
+.audio-bars i {
+  width: 2px;
+  background: #86cfb3;
+  box-shadow: 0 0 5px rgb(134 207 179 / 48%);
+  animation: audioPulse 900ms ease-in-out infinite alternate;
+}
+
+.audio-bars i:nth-child(1) {
+  height: 4px;
+}
+
+.audio-bars i:nth-child(2) {
+  height: 8px;
+  animation-delay: -300ms;
+}
+
+.audio-bars i:nth-child(3) {
+  height: 6px;
+  animation-delay: -600ms;
+}
+
+.audio-toggle.is-muted .audio-bars i {
+  height: 2px;
+  animation: none;
+  background: #60766e;
+  box-shadow: none;
+}
+
+@keyframes audioPulse {
+  from { transform: scaleY(0.45); }
+  to { transform: scaleY(1); }
+}
+
 .phase-tag {
   padding: 8px 10px;
   border: 1px solid rgb(132 178 162 / 20%);

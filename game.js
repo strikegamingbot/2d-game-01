@@ -24,6 +24,141 @@ let height = 0;
 let animationFrame = 0;
 const pointer = { x: 0, y: 0, active: false, thrust: false };
 
+const underwaterAudio = {
+  context: null,
+  master: null,
+  ambient: null,
+  propulsion: null,
+  muted: false,
+  initialized: false,
+  lastSonarAt: 0,
+};
+
+function initUnderwaterAudio() {
+  if (underwaterAudio.initialized) {
+    if (underwaterAudio.context?.state === "suspended") {
+      underwaterAudio.context.resume();
+    }
+    return;
+  }
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContext) return;
+  const audioContext = new AudioContext();
+  const master = audioContext.createGain();
+  master.gain.value = underwaterAudio.muted ? 0 : 0.16;
+  master.connect(audioContext.destination);
+
+  const drone = audioContext.createOscillator();
+  const droneGain = audioContext.createGain();
+  drone.type = "sine";
+  drone.frequency.value = 38;
+  droneGain.gain.value = 0.11;
+  drone.connect(droneGain);
+  droneGain.connect(master);
+  drone.start();
+
+  const harmonic = audioContext.createOscillator();
+  const harmonicGain = audioContext.createGain();
+  harmonic.type = "triangle";
+  harmonic.frequency.value = 57;
+  harmonicGain.gain.value = 0.025;
+  harmonic.connect(harmonicGain);
+  harmonicGain.connect(master);
+  harmonic.start();
+
+  const noiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate * 2, audioContext.sampleRate);
+  const noiseData = noiseBuffer.getChannelData(0);
+  for (let index = 0; index < noiseData.length; index += 1) {
+    noiseData[index] = (Math.random() * 2 - 1) * 0.16;
+  }
+  const noise = audioContext.createBufferSource();
+  const noiseFilter = audioContext.createBiquadFilter();
+  const noiseGain = audioContext.createGain();
+  noise.buffer = noiseBuffer;
+  noise.loop = true;
+  noiseFilter.type = "lowpass";
+  noiseFilter.frequency.value = 420;
+  noiseFilter.Q.value = 0.7;
+  noiseGain.gain.value = 0.08;
+  noise.connect(noiseFilter);
+  noiseFilter.connect(noiseGain);
+  noiseGain.connect(master);
+  noise.start();
+
+  const propulsion = audioContext.createOscillator();
+  const propulsionGain = audioContext.createGain();
+  propulsion.type = "sawtooth";
+  propulsion.frequency.value = 54;
+  propulsionGain.gain.value = 0;
+  propulsion.connect(propulsionGain);
+  propulsionGain.connect(master);
+  propulsion.start();
+
+  underwaterAudio.context = audioContext;
+  underwaterAudio.master = master;
+  underwaterAudio.propulsion = { oscillator: propulsion, gain: propulsionGain };
+  underwaterAudio.initialized = true;
+}
+
+function setAudioMuted(muted) {
+  underwaterAudio.muted = muted;
+  if (underwaterAudio.master && underwaterAudio.context) {
+    underwaterAudio.master.gain.cancelScheduledValues(underwaterAudio.context.currentTime);
+    underwaterAudio.master.gain.linearRampToValueAtTime(
+      muted ? 0 : 0.16,
+      underwaterAudio.context.currentTime + 0.12,
+    );
+  }
+  try {
+    localStorage.setItem("nauticlus-audio-muted", String(muted));
+  } catch (_) {}
+}
+
+function playTone(frequency, duration = 0.12, volume = 0.08, type = "sine", endFrequency = null) {
+  initUnderwaterAudio();
+  if (underwaterAudio.muted || !underwaterAudio.context || !underwaterAudio.master) return;
+  const audioContext = underwaterAudio.context;
+  const oscillator = audioContext.createOscillator();
+  const gain = audioContext.createGain();
+  const now = audioContext.currentTime;
+  oscillator.type = type;
+  oscillator.frequency.setValueAtTime(frequency, now);
+  if (endFrequency) {
+    oscillator.frequency.exponentialRampToValueAtTime(Math.max(1, endFrequency), now + duration);
+  }
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(volume, now + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+  oscillator.connect(gain);
+  gain.connect(underwaterAudio.master);
+  oscillator.start(now);
+  oscillator.stop(now + duration + 0.02);
+}
+
+function playSonar(distance = 500) {
+  const pitch = clamp(220 - distance / 5, 80, 220);
+  playTone(pitch, 0.16, 0.08, "sine", pitch * 0.72);
+}
+
+function playCollision() {
+  playTone(72, 0.22, 0.12, "square", 42);
+}
+
+function playDock() {
+  playTone(220, 0.12, 0.07, "sine", 330);
+  window.setTimeout(() => playTone(330, 0.18, 0.07, "sine", 440), 130);
+}
+
+function playValve() {
+  playTone(180, 0.09, 0.045, "square", 120);
+}
+
+function playCycleComplete() {
+  [220, 330, 440].forEach((frequency, index) => {
+    window.setTimeout(() => playTone(frequency, 0.22, 0.065, "sine", frequency * 1.02), index * 180);
+  });
+}
+
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
@@ -550,6 +685,7 @@ function completeNodeTwo() {
     return;
   }
   gameState.nodeTwoConnected = true;
+  playDock();
   gameState.completed = true;
   document.querySelector("#objective-text").textContent = "Two-node link complete";
   document.querySelector("#footer-status").textContent = "NODE II // LINK ESTABLISHED";
@@ -772,6 +908,7 @@ function updateInteractionDetector(time) {
   if (nearest && nearest.hazard && nearestDistance < nearest.radius) {
     if (time - gameState.collisionCooldown > 900) {
       gameState.collisionCooldown = time;
+      playCollision();
       gameState.hull = clamp(gameState.hull - 8, 0, 100);
       document.querySelector("#hull-value").textContent = `${gameState.hull}%`;
       craft.vx *= -0.35;
@@ -779,6 +916,7 @@ function updateInteractionDetector(time) {
     }
   } else if (atEdge && time - gameState.collisionCooldown > 900) {
     gameState.collisionCooldown = time;
+    playTone(58, 0.14, 0.06, "square", 38);
     gameState.hull = clamp(gameState.hull - 3, 0, 100);
     document.querySelector("#hull-value").textContent = `${gameState.hull}%`;
   }
@@ -866,6 +1004,14 @@ function updateGame(time) {
   craft.y = clamp(craft.y + craft.vy * delta, 35, height - 42);
   craft.heading += ((craft.vx / speed) * 0.16 - craft.heading) * 0.12;
   craft.heading += (ballast.lateralTrim - craft.heading * 0.15) * 0.04 * delta;
+  if (underwaterAudio.propulsion && underwaterAudio.context) {
+    const thrustLevel = clamp(Math.hypot(craft.vx, craft.vy) / 5, 0, 1);
+    underwaterAudio.propulsion.gain.gain.setTargetAtTime(
+      underwaterAudio.muted ? 0 : thrustLevel * 0.018,
+      underwaterAudio.context.currentTime,
+      0.08,
+    );
+  }
   updateInteractionDetector(time);
 
   gameState.depth = Math.round(3500 + (craft.y / height) * 1320);
@@ -885,6 +1031,10 @@ function updateGame(time) {
   if (gameState.sonarDistance !== null) {
     const sonarMeters = Math.round(gameState.sonarDistance * 4);
     document.querySelector("#sonar-distance").textContent = sonarMeters < 1000 ? `${sonarMeters} M` : `${(sonarMeters / 1000).toFixed(1)} KM`;
+    if (time - underwaterAudio.lastSonarAt > 2200 && sonarMeters < 900) {
+      underwaterAudio.lastSonarAt = time;
+      playSonar(sonarMeters);
+    }
     const normalizedX = clamp((gameState.craft.x / width - 0.5) * 34, -34, 34);
     const normalizedY = clamp((gameState.craft.y / height - 0.5) * 34, -34, 34);
     document.querySelector("#sonar-blip").style.transform =
@@ -909,6 +1059,7 @@ function updateGame(time) {
     if (gameState.nodeStage === 1) {
       gameState.docked = true;
       gameState.nodeOneConnected = true;
+      playDock();
       document.querySelector("#objective-text").textContent = "Autoclave Node I linked";
       document.querySelector("#footer-status").textContent = "NODE I // DOCKED";
       document.querySelector(".system-status").lastChild.textContent = " NODE I LINKED";
@@ -1027,6 +1178,29 @@ const objectiveText = document.querySelector("#objective-text");
 const hullValue = document.querySelector("#hull-value");
 const levelIntro = document.querySelector("#level-intro");
 const levelIntroClose = document.querySelector("#level-intro-close");
+const audioToggle = document.querySelector("#audio-toggle");
+
+try {
+  underwaterAudio.muted = localStorage.getItem("nauticlus-audio-muted") === "true";
+} catch (_) {}
+
+function syncAudioToggle() {
+  audioToggle.classList.toggle("is-muted", underwaterAudio.muted);
+  audioToggle.setAttribute("aria-pressed", String(!underwaterAudio.muted));
+  audioToggle.setAttribute("aria-label", underwaterAudio.muted ? "Unmute underwater audio" : "Mute underwater audio");
+  audioToggle.querySelector("b").textContent = underwaterAudio.muted ? "AUDIO OFF" : "AUDIO ON";
+}
+
+syncAudioToggle();
+
+audioToggle.addEventListener("click", () => {
+  initUnderwaterAudio();
+  setAudioMuted(!underwaterAudio.muted);
+  syncAudioToggle();
+  if (!underwaterAudio.muted) {
+    playTone(260, 0.09, 0.05, "sine", 390);
+  }
+});
 const pauseOverlay = document.querySelector("#pause-overlay");
 const restartButton = document.querySelector("#restart-button");
 
@@ -1037,6 +1211,7 @@ function closeInstructions() {
 }
 
 instructionsButton.addEventListener("click", () => {
+  playTone(260, 0.07, 0.035, "sine", 320);
   const isOpen = instructionsPanel.classList.toggle("is-open");
   instructionsPanel.setAttribute("aria-hidden", String(!isOpen));
   instructionsButton.setAttribute("aria-expanded", String(isOpen));
@@ -1052,6 +1227,7 @@ instructionsClose.addEventListener("click", () => {
 
 function togglePause() {
   gameState.paused = !gameState.paused;
+  playTone(gameState.paused ? 110 : 260, 0.12, 0.05, "triangle", gameState.paused ? 82 : 180);
   pauseOverlay.classList.toggle("is-active", gameState.paused);
   pauseOverlay.setAttribute("aria-hidden", String(!gameState.paused));
   pointer.thrust = false;
@@ -1071,6 +1247,8 @@ restartButton.addEventListener("click", () => {
 });
 
 playButton.addEventListener("click", () => {
+  initUnderwaterAudio();
+  playTone(196, 0.14, 0.05, "sine", 260);
   closeInstructions();
   titleScreen.classList.add("is-leaving");
   playHud.classList.add("is-active");
@@ -1416,6 +1594,7 @@ loadTrayButton.addEventListener("click", () => {
   if (!gameState.docked || gameState.trayLoaded) {
     return;
   }
+  playTone(145, 0.16, 0.055, "triangle", 90);
   gameState.trayLoaded = true;
   document.querySelectorAll(".tray-rack span").forEach((slot, index) => {
     window.setTimeout(() => {
@@ -1431,6 +1610,7 @@ loadTrayButton.addEventListener("click", () => {
 
 document.querySelectorAll(".valves button").forEach((valve) => {
   valve.addEventListener("click", () => {
+    playValve();
     if (!gameState.docked) {
       return;
     }
@@ -1559,6 +1739,11 @@ initiateButton.addEventListener("click", () => {
         document.querySelector("#console-status").textContent = validSterilization ? "COMPLETE" : "VALIDATION FAILED";
         setInstrumentStatus(validSterilization ? "COMPLETE" : "FAILED", validSterilization ? "online" : "critical");
         setInstrumentProgram(100, validSterilization ? "COMPLETE" : "FAILED");
+        if (validSterilization) {
+          playCycleComplete();
+        } else {
+          playTone(92, 0.38, 0.11, "square", 55);
+        }
         initiateButton.disabled = true;
         initiateButton.querySelector("b").textContent =
           validSterilization ? "CYCLE COMPLETE" : "VALIDATION FAILED";
