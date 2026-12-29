@@ -700,6 +700,66 @@ h1 span {
   font-weight: 400;
 }
 
+.interaction-detector {
+  position: absolute;
+  z-index: 7;
+  top: 232px;
+  left: 30px;
+  display: none;
+  min-width: 142px;
+  padding: 7px 9px;
+  border-left: 1px solid rgb(126 202 178 / 64%);
+  background: linear-gradient(90deg, rgb(5 22 23 / 82%), rgb(5 22 23 / 15%));
+  color: #78988b;
+  font-family: Consolas, "Courier New", monospace;
+  pointer-events: none;
+}
+
+.interaction-detector.is-active {
+  display: block;
+}
+
+.interaction-detector span {
+  display: block;
+  font-size: 6px;
+  letter-spacing: 0.12em;
+}
+
+.interaction-detector b {
+  display: inline-block;
+  margin-top: 4px;
+  color: #a9cbbb;
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.interaction-detector em {
+  display: block;
+  margin-top: 2px;
+  color: #869c93;
+  font-size: 7px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+}
+
+.interaction-detector.is-near {
+  border-left-color: #d1b36b;
+}
+
+.interaction-detector.is-near b {
+  color: #d1b36b;
+}
+
+.interaction-detector.is-contact {
+  border-left-color: #c77f6f;
+  background: linear-gradient(90deg, rgb(54 29 27 / 88%), rgb(5 22 23 / 15%));
+}
+
+.interaction-detector.is-contact b,
+.interaction-detector.is-contact em {
+  color: #d49a8a;
+}
+
 .objective-card,
 .integrity-card {
   border-left: 1px solid rgb(120 209 177 / 72%);
@@ -2053,6 +2113,10 @@ h1 span {
   }
   .depth-system > div {
     min-height: 38px;
+  }
+  .interaction-detector {
+    top: 202px;
+    left: 12px;
   }
 
   .console-header h3 {

@@ -430,6 +430,32 @@ function drawDepthGradient(time) {
   context.restore();
 }
 
+function drawObjectMarkers(time) {
+  if (!gameState.started) return;
+  const objects = getWorldObjects(time);
+  const craft = gameState.craft;
+  let nearest = null;
+  let nearestDistance = Infinity;
+  for (const object of objects) {
+    const distance = Math.hypot(craft.x - object.x, craft.y - object.y);
+    if (distance < nearestDistance) {
+      nearest = object;
+      nearestDistance = distance;
+    }
+  }
+  if (!nearest || nearestDistance > 150) return;
+  context.save();
+  context.translate(nearest.x, nearest.y);
+  context.strokeStyle = nearest.hazard
+    ? "rgba(205, 128, 105, 0.34)"
+    : "rgba(132, 220, 190, 0.42)";
+  context.setLineDash([4, 7]);
+  context.beginPath();
+  context.arc(0, 0, nearest.radius + 8 + Math.sin(time * 0.004) * 3, 0, Math.PI * 2);
+  context.stroke();
+  context.restore();
+}
+
 function drawSonarSweep(time) {
   if (!gameState.started) return;
   const craft = gameState.craft;
@@ -498,6 +524,8 @@ const gameState = {
   selectedChamber: "alpha",
   hull: 100,
   lastDamageAt: 0,
+  collisionCooldown: 0,
+  nearObject: "NONE",
   lastTime: 0,
   craft: { x: 0, y: 0, vx: 0, vy: 0, heading: 0 },
 };
@@ -676,6 +704,86 @@ function drawJellyfish(time) {
   }
 }
 
+function getWorldObjects(time) {
+  const objects = [];
+  for (const jelly of jellyfish) {
+    objects.push({
+      name: "JELLYFIELD",
+      x: jelly.x * width + Math.sin(time * 0.00018 + jelly.phase) * 18,
+      y: jelly.y * height + Math.sin(time * jelly.speed + jelly.phase) * 18,
+      radius: jelly.size * 1.8,
+      hazard: true,
+    });
+  }
+  for (let rock = 0; rock < 28; rock += 1) {
+    const x = (((rock * 83.3) % 103) / 103) * width;
+    const y = height * (0.84 + ((rock * 7) % 13) / 100);
+    const size = 2 + ((rock * 11) % 12);
+    objects.push({ name: "ABYSSAL ROCK", x, y, radius: size * 1.45, hazard: true });
+  }
+  const ventX = width * 0.86;
+  const ventY = height * 0.795;
+  objects.push({ name: "THERMAL VENT", x: ventX, y: ventY - 12, radius: 28, hazard: true });
+  objects.push({ name: "NODE I", x: width * 0.52, y: height * 0.625, radius: 72, hazard: false });
+  objects.push({ name: "NODE II", x: width * 0.82, y: height * 0.66, radius: 72, hazard: false });
+  return objects;
+}
+
+function updateInteractionDetector(time) {
+  const craft = gameState.craft;
+  if (!craft.x) return;
+  const objects = getWorldObjects(time);
+  let nearest = null;
+  let nearestDistance = Infinity;
+  for (const object of objects) {
+    const distance = Math.hypot(craft.x - object.x, craft.y - object.y);
+    if (distance < nearestDistance) {
+      nearest = object;
+      nearestDistance = distance;
+    }
+  }
+
+  const detector = document.querySelector("#interaction-detector");
+  const state = document.querySelector("#interaction-state");
+  const objectLabel = document.querySelector("#interaction-object");
+  detector.classList.remove("is-near", "is-contact");
+  gameState.nearObject = nearest ? nearest.name : "NONE";
+
+  const atEdge =
+    craft.x <= 31 || craft.x >= width - 31 ||
+    craft.y <= 36 || craft.y >= height - 43;
+  if (atEdge) {
+    detector.classList.add("is-contact");
+    state.textContent = "BOUNDARY";
+    objectLabel.textContent = "CANVAS EDGE";
+  } else if (nearest && nearestDistance < (nearest.hazard ? nearest.radius + 18 : nearest.radius)) {
+    detector.classList.add(nearestDistance < nearest.radius ? "is-contact" : "is-near");
+    state.textContent = nearestDistance < nearest.radius ? "CONTACT" : "NEAR";
+    objectLabel.textContent = nearest.name;
+  } else if (nearest && nearestDistance < nearest.radius + 70) {
+    detector.classList.add("is-near");
+    state.textContent = "NEAR";
+    objectLabel.textContent = nearest.name;
+  } else {
+    state.textContent = "CLEAR";
+    objectLabel.textContent = "NO CONTACT";
+  }
+
+  if (nearest && nearest.hazard && nearestDistance < nearest.radius) {
+    if (time - gameState.collisionCooldown > 900) {
+      gameState.collisionCooldown = time;
+      gameState.hull = clamp(gameState.hull - 8, 0, 100);
+      document.querySelector("#hull-value").textContent = `${gameState.hull}%`;
+      craft.vx *= -0.35;
+      craft.vy *= -0.35;
+    }
+  } else if (atEdge && time - gameState.collisionCooldown > 900) {
+    gameState.collisionCooldown = time;
+    gameState.hull = clamp(gameState.hull - 3, 0, 100);
+    document.querySelector("#hull-value").textContent = `${gameState.hull}%`;
+  }
+}
+
 function getBallastMetrics() {
   const tanks = Object.values(gameState.ballast);
   const average = tanks.reduce((total, level) => total + level, 0) / tanks.length;
@@ -758,6 +866,7 @@ function updateGame(time) {
   craft.y = clamp(craft.y + craft.vy * delta, 35, height - 42);
   craft.heading += ((craft.vx / speed) * 0.16 - craft.heading) * 0.12;
   craft.heading += (ballast.lateralTrim - craft.heading * 0.15) * 0.04 * delta;
+  updateInteractionDetector(time);
 
   gameState.depth = Math.round(3500 + (craft.y / height) * 1320);
   gameState.externalPressure = Math.round(gameState.depth / 10);
@@ -850,6 +959,7 @@ function render(time) {
   updateGame(time);
   drawDepthGradient(time);
   drawSonarSweep(time);
+  drawObjectMarkers(time);
   if (gameState.started) {
     drawSubmersible(time);
   }
@@ -965,6 +1075,7 @@ playButton.addEventListener("click", () => {
   titleScreen.classList.add("is-leaving");
   playHud.classList.add("is-active");
   document.querySelector("#depth-system").classList.add("is-active");
+  document.querySelector("#interaction-detector").classList.add("is-active");
   levelIntro.classList.add("is-open");
   levelIntro.setAttribute("aria-hidden", "false");
   gameState.levelIntroActive = true;
@@ -985,6 +1096,8 @@ playButton.addEventListener("click", () => {
   gameState.ballast = { alpha: 25, beta: 25, gamma: 25 };
   gameState.ballastSelected = "alpha";
   gameState.hull = 100;
+  gameState.collisionCooldown = 0;
+  gameState.nearObject = "NONE";
   gameState.depth = 4820;
   gameState.externalPressure = 482;
   gameState.sonarDistance = null;
@@ -1052,6 +1165,11 @@ playButton.addEventListener("click", () => {
   document.querySelector("#pressure-zone-value").textContent = "STABLE";
   document.querySelector("#pressure-zone-value").style.color = "";
   document.querySelector("#sonar-distance").textContent = "---";
+  const detector = document.querySelector("#interaction-detector");
+  detector.className = "interaction-detector";
+  detector.classList.add("is-active");
+  document.querySelector("#interaction-state").textContent = "CLEAR";
+  document.querySelector("#interaction-object").textContent = "NO CONTACT";
   footerStatus.textContent = "DIVE SEQUENCE ACTIVE";
   document.querySelector(".system-status").lastChild.textContent = " DESCENT ACTIVE";
 });
