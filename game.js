@@ -26,9 +26,15 @@ let animationFrame = 0;
 function resizeCanvas() {
   const bounds = canvas.getBoundingClientRect();
   const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+  const previousWidth = width;
+  const previousHeight = height;
 
   width = bounds.width;
   height = bounds.height;
+  if (previousWidth && previousHeight && gameState.craft.x) {
+    gameState.craft.x = (gameState.craft.x / previousWidth) * width;
+    gameState.craft.y = (gameState.craft.y / previousHeight) * height;
+  }
   canvas.width = Math.round(width * pixelRatio);
   canvas.height = Math.round(height * pixelRatio);
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
@@ -321,6 +327,204 @@ function drawVignette() {
   context.fillRect(0, 0, width, height);
 }
 
+const gameState = {
+  started: false,
+  completed: false,
+  hull: 100,
+  lastDamageAt: 0,
+  lastTime: 0,
+  craft: { x: 0, y: 0, vx: 0, vy: 0, heading: 0 },
+};
+
+const keys = new Set();
+
+const jellyfish = [
+  { x: 0.19, y: 0.34, size: 13, speed: 0.00007, phase: 0.4 },
+  { x: 0.69, y: 0.46, size: 18, speed: 0.00009, phase: 2.2 },
+  { x: 0.87, y: 0.31, size: 11, speed: 0.00006, phase: 4.1 },
+];
+
+function getStationTarget() {
+  return { x: width * 0.52, y: height * 0.625 };
+}
+
+function resetCraft() {
+  gameState.craft.x = width * 0.16;
+  gameState.craft.y = height * 0.69;
+  gameState.craft.vx = 0;
+  gameState.craft.vy = 0;
+  gameState.craft.heading = 0;
+}
+
+function drawSubmersible(time) {
+  const craft = gameState.craft;
+  if (!craft.x) {
+    resetCraft();
+  }
+
+  context.save();
+  context.translate(craft.x, craft.y);
+  context.rotate(clamp(craft.heading, -0.28, 0.28));
+  const scale = clamp(width / 1050, 0.72, 1.12);
+  context.scale(scale, scale);
+
+  context.shadowColor = "rgba(123, 224, 190, 0.32)";
+  context.shadowBlur = 12;
+
+  const hull = context.createLinearGradient(-42, 0, 42, 0);
+  hull.addColorStop(0, "#9bb4a8");
+  hull.addColorStop(0.16, "#d2ddd4");
+  hull.addColorStop(0.5, "#78978e");
+  hull.addColorStop(1, "#314b49");
+  context.fillStyle = hull;
+  context.beginPath();
+  context.ellipse(0, 0, 43, 16, 0, 0, Math.PI * 2);
+  context.fill();
+  context.shadowBlur = 0;
+
+  context.fillStyle = "#183337";
+  context.beginPath();
+  context.ellipse(12, -2, 19, 11, 0, 0, Math.PI * 2);
+  context.fill();
+  context.strokeStyle = "rgba(180, 236, 211, 0.72)";
+  context.lineWidth = 1.4;
+  context.beginPath();
+  context.ellipse(12, -2, 18, 10, 0, 0, Math.PI * 2);
+  context.stroke();
+
+  const lamp = context.createRadialGradient(41, -1, 1, 41, -1, 105);
+  lamp.addColorStop(0, "rgba(190, 255, 217, 0.32)");
+  lamp.addColorStop(1, "rgba(190, 255, 217, 0)");
+  context.fillStyle = lamp;
+  context.beginPath();
+  context.moveTo(38, -5);
+  context.lineTo(143, -33);
+  context.lineTo(143, 31);
+  context.lineTo(38, 5);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#8edac1";
+  context.fillRect(38, -3, 8, 6);
+
+  context.fillStyle = "#506d67";
+  context.beginPath();
+  context.moveTo(-18, -13);
+  context.lineTo(-3, -29);
+  context.lineTo(9, -13);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#2b4543";
+  context.beginPath();
+  context.moveTo(-15, 14);
+  context.lineTo(-7, 31);
+  context.lineTo(4, 14);
+  context.closePath();
+  context.fill();
+
+  context.fillStyle = "#6ee0b7";
+  context.beginPath();
+  context.arc(-40, 0, 3.2 + Math.sin(time * 0.004) * 0.5, 0, Math.PI * 2);
+  context.fill();
+
+  context.restore();
+}
+
+function drawJellyfish(time) {
+  for (const jelly of jellyfish) {
+    const baseX = jelly.x * width + Math.sin(time * 0.00018 + jelly.phase) * 18;
+    const baseY = jelly.y * height + Math.sin(time * jelly.speed + jelly.phase) * 18;
+    context.save();
+    context.translate(baseX, baseY);
+    context.scale(clamp(width / 1050, 0.72, 1.1), clamp(width / 1050, 0.72, 1.1));
+    const glow = context.createRadialGradient(0, 0, 1, 0, 0, jelly.size * 2.2);
+    glow.addColorStop(0, "rgba(163, 230, 205, 0.25)");
+    glow.addColorStop(1, "rgba(91, 188, 157, 0)");
+    context.fillStyle = glow;
+    context.fillRect(-jelly.size * 2.2, -jelly.size * 2.2, jelly.size * 4.4, jelly.size * 4.4);
+    context.fillStyle = "rgba(172, 229, 207, 0.22)";
+    context.beginPath();
+    context.arc(0, 0, jelly.size, Math.PI, Math.PI * 2);
+    context.lineTo(jelly.size, 5);
+    context.quadraticCurveTo(jelly.size * 0.5, 11, 0, 5);
+    context.quadraticCurveTo(-jelly.size * 0.5, 11, -jelly.size, 5);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = "rgba(163, 220, 201, 0.38)";
+    context.lineWidth = 1;
+    for (let tentacle = -1; tentacle <= 1; tentacle += 1) {
+      context.beginPath();
+      context.moveTo(tentacle * jelly.size * 0.55, 5);
+      context.quadraticCurveTo(
+        tentacle * jelly.size * 0.95 + Math.sin(time * 0.002 + jelly.phase) * 5,
+        jelly.size * 0.9,
+        tentacle * jelly.size * 0.45,
+        jelly.size * 1.55,
+      );
+      context.stroke();
+    }
+    context.restore();
+  }
+}
+
+function updateGame(time) {
+  if (!gameState.started || gameState.completed) {
+    return;
+  }
+
+  const delta = Math.min((time - gameState.lastTime) / 16.67, 2);
+  gameState.lastTime = time;
+  const craft = gameState.craft;
+  const left = keys.has("ArrowLeft") || keys.has("a");
+  const right = keys.has("ArrowRight") || keys.has("d");
+  const up = keys.has("ArrowUp") || keys.has("w");
+  const down = keys.has("ArrowDown") || keys.has("s");
+  const focusing = keys.has("Shift");
+  const speed = focusing ? 2.2 : 4.2;
+
+  let ax = (right ? 1 : 0) - (left ? 1 : 0);
+  let ay = (down ? 1 : 0) - (up ? 1 : 0);
+  if (ax && ay) {
+    ax *= 0.707;
+    ay *= 0.707;
+  }
+
+  craft.vx += (ax * speed - craft.vx) * 0.14 * delta;
+  craft.vy += (ay * speed - craft.vy) * 0.14 * delta;
+  craft.x = clamp(craft.x + craft.vx * delta, 28, width - 28);
+  craft.y = clamp(craft.y + craft.vy * delta, 35, height - 42);
+  craft.heading += ((craft.vx / speed) * 0.16 - craft.heading) * 0.12;
+
+  const station = getStationTarget();
+  const dx = station.x - craft.x;
+  const dy = station.y - craft.y;
+  const distance = Math.hypot(dx, dy);
+  const progress = clamp(100 - (distance / (width * 0.48)) * 100, 0, 100);
+  const objectiveProgress = document.querySelector("#objective-progress");
+  objectiveProgress.style.width = `${progress}%`;
+
+  if (distance < 72) {
+    gameState.completed = true;
+    document.querySelector("#objective-text").textContent = "Autoclave contact established";
+    document.querySelector("#footer-status").textContent = "DOCKING SEQUENCE COMPLETE";
+    document.querySelector(".system-status").lastChild.textContent = " LINK ESTABLISHED";
+  }
+
+  if (time - gameState.lastDamageAt > 1000) {
+    for (const jelly of jellyfish) {
+      const jellyX = jelly.x * width + Math.sin(time * 0.00018 + jelly.phase) * 18;
+      const jellyY = jelly.y * height + Math.sin(time * jelly.speed + jelly.phase) * 18;
+      if (Math.hypot(craft.x - jellyX, craft.y - jellyY) < 34) {
+        gameState.hull = clamp(gameState.hull - 12, 0, 100);
+        gameState.lastDamageAt = time;
+        document.querySelector("#hull-value").textContent = `${gameState.hull}%`;
+        break;
+      }
+    }
+  }
+}
+
 function render(time) {
   context.clearRect(0, 0, width, height);
   drawBackground(time);
@@ -329,7 +533,12 @@ function render(time) {
   drawSeafloor();
   drawThermalVent(time);
   drawBioluminescence(time);
+  drawJellyfish(time);
   drawMotes(time);
+  updateGame(time);
+  if (gameState.started) {
+    drawSubmersible(time);
+  }
   drawVignette();
   animationFrame = window.requestAnimationFrame(render);
 }
@@ -348,6 +557,9 @@ const instructionsButton = document.querySelector("#instructions-button");
 const instructionsPanel = document.querySelector("#instructions-panel");
 const instructionsClose = document.querySelector("#instructions-close");
 const footerStatus = document.querySelector("#footer-status");
+const playHud = document.querySelector("#play-hud");
+const objectiveText = document.querySelector("#objective-text");
+const hullValue = document.querySelector("#hull-value");
 
 function closeInstructions() {
   instructionsPanel.classList.remove("is-open");
@@ -372,12 +584,41 @@ instructionsClose.addEventListener("click", () => {
 playButton.addEventListener("click", () => {
   closeInstructions();
   titleScreen.classList.add("is-leaving");
+  playHud.classList.add("is-active");
+  gameState.started = true;
+  gameState.completed = false;
+  gameState.hull = 100;
+  gameState.lastTime = performance.now();
+  resetCraft();
+  objectiveText.textContent = "Dock at the Autoclave";
+  hullValue.textContent = "100%";
   footerStatus.textContent = "DIVE SEQUENCE ACTIVE";
   document.querySelector(".system-status").lastChild.textContent = " DESCENT ACTIVE";
 });
 
 document.addEventListener("keydown", (event) => {
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Shift", "w", "a", "s", "d"].includes(key)) {
+    keys.add(key);
+  }
   if (event.key === "Escape") {
     closeInstructions();
   }
+});
+
+document.addEventListener("keyup", (event) => {
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  keys.delete(key);
+});
+
+document.querySelectorAll(".touch-controls button").forEach((button) => {
+  const key = button.dataset.key;
+  button.addEventListener("pointerdown", (event) => {
+    event.preventDefault();
+    button.setPointerCapture?.(event.pointerId);
+    keys.add(key);
+  });
+  const release = () => keys.delete(key);
+  button.addEventListener("pointerup", release);
+  button.addEventListener("pointercancel", release);
 });
