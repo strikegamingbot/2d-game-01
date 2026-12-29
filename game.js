@@ -1302,6 +1302,11 @@ canvas.addEventListener("pointerup", () => {
   pointer.thrust = false;
 });
 
+canvas.addEventListener("pointercancel", () => {
+  pointer.thrust = false;
+  pointer.active = false;
+});
+
 canvas.addEventListener("pointerleave", () => {
   pointer.active = false;
   pointer.thrust = false;
