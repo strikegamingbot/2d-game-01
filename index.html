@@ -28,6 +28,41 @@
         <canvas id="game-canvas" aria-label="Animated view of an abyssal ocean trench with a submerged research structure">
           Your browser does not support the HTML canvas element.
         </canvas>
+        <div class="title-screen" id="title-screen">
+          <div class="title-kicker"><span></span> EXPEDITION 09 <span></span></div>
+          <div class="title-copy">
+            <p>N A U T I C L U S</p>
+            <h2>THE ABYSSAL<br /><strong>AUTOCLAVE</strong></h2>
+            <div class="title-divider" aria-hidden="true"></div>
+            <p class="title-subtitle">Descend beyond the reach of light</p>
+          </div>
+          <div class="title-actions">
+            <button class="menu-button menu-button-primary" id="play-button" type="button">
+              <span class="button-index">01</span>
+              <span class="button-label"><small>BEGIN DESCENT</small>PLAY</span>
+              <span class="button-arrow" aria-hidden="true">→</span>
+            </button>
+            <button class="menu-button" id="instructions-button" type="button" aria-controls="instructions-panel" aria-expanded="false">
+              <span class="button-index">02</span>
+              <span class="button-label"><small>MISSION HANDBOOK</small>INSTRUCTIONS</span>
+              <span class="button-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </div>
+        <aside class="instructions-panel" id="instructions-panel" aria-label="Instructions" aria-hidden="true">
+          <button class="panel-close" id="instructions-close" type="button" aria-label="Close instructions">×</button>
+          <p class="panel-kicker">MISSION HANDBOOK // 09</p>
+          <h3>INSTRUCTIONS</h3>
+          <ol>
+            <li><span>01</span><div><b>Navigate the trench</b><p>Guide the dive craft through the abyssal sector.</p></div></li>
+            <li><span>02</span><div><b>Read the environment</b><p>Watch for thermal signatures and bioluminescent markers.</p></div></li>
+            <li><span>03</span><div><b>Find the source</b><p>Reach the Autoclave and begin the recovery sequence.</p></div></li>
+          </ol>
+          <div class="control-legend" aria-label="Controls">
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> MOVE</span>
+            <span><kbd>SHIFT</kbd> FOCUS</span>
+          </div>
+        </aside>
         <div class="environment-readout readout-top" aria-hidden="true">
           <span>PELAGIC ZONE</span>
           <b>HADAL DESCENT <i>07</i></b>
@@ -46,7 +81,7 @@
       </section>
 
       <footer class="game-footer">
-        <span><b>●</b> ENVIRONMENTAL SURVEY IN PROGRESS</span>
+        <span><b>●</b> <span id="footer-status">AWAITING DIVE AUTHORIZATION</span></span>
         <span>THE ABYSS IS NOT EMPTY <i>—</i> 01 / 09</span>
       </footer>
     </main>

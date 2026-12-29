@@ -341,3 +341,43 @@ animationFrame = window.requestAnimationFrame(render);
 window.addEventListener("pagehide", () => {
   window.cancelAnimationFrame(animationFrame);
 });
+
+const titleScreen = document.querySelector("#title-screen");
+const playButton = document.querySelector("#play-button");
+const instructionsButton = document.querySelector("#instructions-button");
+const instructionsPanel = document.querySelector("#instructions-panel");
+const instructionsClose = document.querySelector("#instructions-close");
+const footerStatus = document.querySelector("#footer-status");
+
+function closeInstructions() {
+  instructionsPanel.classList.remove("is-open");
+  instructionsPanel.setAttribute("aria-hidden", "true");
+  instructionsButton.setAttribute("aria-expanded", "false");
+}
+
+instructionsButton.addEventListener("click", () => {
+  const isOpen = instructionsPanel.classList.toggle("is-open");
+  instructionsPanel.setAttribute("aria-hidden", String(!isOpen));
+  instructionsButton.setAttribute("aria-expanded", String(isOpen));
+  if (isOpen) {
+    instructionsClose.focus();
+  }
+});
+
+instructionsClose.addEventListener("click", () => {
+  closeInstructions();
+  instructionsButton.focus();
+});
+
+playButton.addEventListener("click", () => {
+  closeInstructions();
+  titleScreen.classList.add("is-leaving");
+  footerStatus.textContent = "DIVE SEQUENCE ACTIVE";
+  document.querySelector(".system-status").lastChild.textContent = " DESCENT ACTIVE";
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    closeInstructions();
+  }
+});

@@ -301,6 +301,270 @@ h1 span {
   font-style: normal;
 }
 
+.title-screen {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: 58px 24px 44px;
+  background:
+    linear-gradient(90deg, rgb(3 13 16 / 68%) 0%, rgb(3 13 16 / 10%) 28%, rgb(3 13 16 / 10%) 72%, rgb(3 13 16 / 68%) 100%),
+    radial-gradient(circle at 50% 48%, rgb(9 33 34 / 8%), rgb(3 12 15 / 72%) 78%);
+  transition: opacity 500ms ease, visibility 500ms ease;
+}
+
+.title-screen.is-leaving {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.title-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 17px;
+  color: #9fbab0;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 8px;
+  letter-spacing: 0.32em;
+}
+
+.title-kicker span {
+  width: 30px;
+  height: 1px;
+  background: rgb(142 209 187 / 50%);
+}
+
+.title-copy {
+  text-align: center;
+}
+
+.title-copy > p:first-child {
+  margin: 0 0 10px;
+  color: #75baa6;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: clamp(8px, 1vw, 11px);
+  letter-spacing: 0.75em;
+  text-indent: 0.75em;
+}
+
+.title-copy h2 {
+  margin: 0;
+  color: #edf5ef;
+  font-family: "Segoe UI", sans-serif;
+  font-size: clamp(42px, 7vw, 82px);
+  font-weight: 300;
+  line-height: 0.82;
+  letter-spacing: 0.02em;
+  text-shadow: 0 8px 35px rgb(0 0 0 / 42%);
+}
+
+.title-copy h2 strong {
+  display: inline-block;
+  margin-top: 14px;
+  color: #a8bdb3;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.38em;
+  font-weight: 400;
+  letter-spacing: 0.38em;
+  text-indent: 0.38em;
+}
+
+.title-divider {
+  width: 56px;
+  height: 1px;
+  margin: 20px auto 13px;
+  background: #77d1b1;
+  box-shadow: 0 0 12px rgb(119 209 177 / 55%);
+}
+
+.title-subtitle {
+  margin: 0;
+  color: #98aaa1;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.title-actions {
+  display: grid;
+  grid-template-columns: 190px 190px;
+  gap: 10px;
+  margin-top: clamp(28px, 5vh, 48px);
+}
+
+.menu-button {
+  display: grid;
+  grid-template-columns: 28px 1fr 18px;
+  align-items: center;
+  min-height: 58px;
+  padding: 9px 12px;
+  border: 1px solid rgb(130 174 158 / 34%);
+  background: rgb(5 20 23 / 82%);
+  color: #c2d5cc;
+  cursor: pointer;
+  text-align: left;
+  backdrop-filter: blur(8px);
+  transition: border-color 180ms ease, background 180ms ease, transform 180ms ease;
+}
+
+.menu-button:hover,
+.menu-button:focus-visible {
+  border-color: #86cdb2;
+  background: rgb(12 43 43 / 92%);
+  outline: none;
+  transform: translateY(-2px);
+}
+
+.menu-button-primary {
+  border-color: rgb(132 211 180 / 58%);
+  background: rgb(27 79 69 / 76%);
+  color: #edf8f1;
+}
+
+.button-index {
+  color: #72a999;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 8px;
+}
+
+.button-label {
+  display: flex;
+  flex-direction: column;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+}
+
+.button-label small {
+  margin-bottom: 3px;
+  color: #91aaa0;
+  font-size: 7px;
+  letter-spacing: 0.15em;
+}
+
+.button-arrow {
+  color: #98cbbb;
+  font-size: 15px;
+}
+
+.instructions-panel {
+  position: absolute;
+  z-index: 8;
+  top: 22px;
+  right: 22px;
+  bottom: 22px;
+  width: min(390px, calc(100% - 44px));
+  padding: 32px 36px;
+  border: 1px solid rgb(137 201 180 / 32%);
+  background: rgb(5 18 21 / 96%);
+  box-shadow: -22px 0 55px rgb(0 0 0 / 38%);
+  opacity: 0;
+  transform: translateX(30px);
+  visibility: hidden;
+  transition: opacity 220ms ease, transform 220ms ease, visibility 220ms;
+}
+
+.instructions-panel.is-open {
+  opacity: 1;
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.panel-close {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: transparent;
+  color: #91b0a4;
+  cursor: pointer;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.panel-kicker {
+  margin: 0 0 8px;
+  color: #75b99f;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 8px;
+  letter-spacing: 0.16em;
+}
+
+.instructions-panel h3 {
+  margin: 0 0 22px;
+  color: #eaf4ed;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+}
+
+.instructions-panel ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.instructions-panel li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 10px;
+  padding: 14px 0;
+  border-top: 1px solid rgb(137 201 180 / 14%);
+}
+
+.instructions-panel li > span {
+  color: #70a898;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 9px;
+}
+
+.instructions-panel li b {
+  display: block;
+  color: #d3e4db;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.instructions-panel li p {
+  margin: 5px 0 0;
+  color: #83998f;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.control-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 18px;
+  color: #81978e;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+}
+
+.control-legend kbd {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  margin-right: 3px;
+  place-items: center;
+  border: 1px solid rgb(137 201 180 / 28%);
+  background: rgb(20 45 43 / 60%);
+  color: #bed5cb;
+  font-family: inherit;
+  font-size: 8px;
+}
+
 @media (max-width: 700px) {
   .game-shell {
     width: calc(100% - 32px);
@@ -389,6 +653,39 @@ h1 span {
     align-items: flex-start;
     font-size: 7px;
     letter-spacing: 0.06em;
+  }
+
+  .title-screen {
+    padding: 48px 16px 30px;
+  }
+
+  .title-kicker {
+    margin-bottom: 12px;
+  }
+
+  .title-copy h2 {
+    font-size: clamp(36px, 12vw, 54px);
+  }
+
+  .title-actions {
+    grid-template-columns: min(220px, 80vw);
+    margin-top: 28px;
+  }
+
+  .menu-button {
+    min-height: 52px;
+  }
+
+  .instructions-panel {
+    top: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: calc(100% - 24px);
+    padding: 28px 22px;
+  }
+
+  .instructions-panel li {
+    padding: 10px 0;
   }
 }
 
