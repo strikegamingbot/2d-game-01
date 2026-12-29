@@ -95,6 +95,58 @@
           <button type="button" data-key="ArrowDown" aria-label="Move down">↓</button>
           <button type="button" data-key="ArrowRight" aria-label="Move right">→</button>
         </div>
+        <aside class="autoclave-console" id="autoclave-console" aria-label="Autoclave control console" aria-hidden="true">
+          <div class="console-header">
+            <div>
+              <p>AUTOCLAVE // CONTROL BUS</p>
+              <h3>CHAMBER OPERATIONS</h3>
+            </div>
+            <span id="console-status">OFFLINE</span>
+          </div>
+          <div class="chamber-grid" aria-label="Autoclave chamber status">
+            <button class="chamber-card is-active" type="button" data-chamber="alpha">
+              <span>CH-01</span><b>ALPHA</b><i>EMPTY</i>
+            </button>
+            <button class="chamber-card" type="button" data-chamber="beta">
+              <span>CH-02</span><b>BETA</b><i>SEALED</i>
+            </button>
+            <button class="chamber-card" type="button" data-chamber="gamma">
+              <span>CH-03</span><b>GAMMA</b><i>ISOLATED</i>
+            </button>
+          </div>
+          <div class="console-layout">
+            <section class="tray-module">
+              <p>PROCESS TRAY</p>
+              <div class="tray-rack" id="tray-rack">
+                <span data-slot="1"></span>
+                <span data-slot="2"></span>
+                <span data-slot="3"></span>
+                <span data-slot="4"></span>
+              </div>
+              <button class="console-action" id="load-tray" type="button">LOAD CORE SAMPLE</button>
+            </section>
+            <section class="valve-module">
+              <p>PRESSURE VALVES</p>
+              <div class="valves">
+                <button type="button" data-valve="1" aria-label="Valve 1"><span></span><b>V-1</b></button>
+                <button type="button" data-valve="2" aria-label="Valve 2"><span></span><b>V-2</b></button>
+                <button type="button" data-valve="3" aria-label="Valve 3"><span></span><b>V-3</b></button>
+              </div>
+            </section>
+          </div>
+          <div class="pressure-readout">
+            <div><span>CHAMBER PRESSURE</span><b id="pressure-value">0.0 BAR</b></div>
+            <div><span>CORE TEMP</span><b id="temperature-value">4°C</b></div>
+          </div>
+          <button class="initiate-button" id="initiate-cycle" type="button" disabled>
+            <span>INITIATE</span><b>AUTOCLAVE CYCLE</b>
+          </button>
+        </aside>
+        <div class="cycle-overlay" id="cycle-overlay" aria-live="polite" aria-hidden="true">
+          <span id="cycle-label">PRESSURIZING CHAMBER</span>
+          <b id="cycle-percent">0%</b>
+          <div><i id="cycle-progress"></i></div>
+        </div>
       </section>
 
       <footer class="game-footer">

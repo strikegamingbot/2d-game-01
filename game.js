@@ -198,6 +198,45 @@ function drawStation(time) {
     context.fillRect(cx + side * rx * 1.6 - 2, cy - ry * 0.34, 4, 3);
   }
 
+  for (let chamber = 0; chamber < 3; chamber += 1) {
+    const chamberX = cx - rx * 1.48 + chamber * rx * 1.48;
+    context.fillStyle = "#183433";
+    context.fillRect(chamberX - rx * 0.38, cy - ry * 0.18, rx * 0.76, ry * 0.66);
+    context.fillStyle = chamber === 0 ? "rgba(91, 189, 151, 0.42)" : "rgba(74, 129, 116, 0.28)";
+    context.fillRect(chamberX - rx * 0.29, cy - ry * 0.09, rx * 0.58, ry * 0.38);
+    context.strokeStyle = "rgba(144, 208, 185, 0.32)";
+    context.strokeRect(chamberX - rx * 0.29, cy - ry * 0.09, rx * 0.58, ry * 0.38);
+  }
+
+  context.strokeStyle = "rgba(112, 176, 153, 0.5)";
+  context.lineWidth = Math.max(2, rx * 0.04);
+  context.beginPath();
+  context.moveTo(cx - rx * 2.2, cy + ry * 0.18);
+  context.lineTo(cx - rx * 2.2, cy - ry * 0.72);
+  context.lineTo(cx - rx * 1.58, cy - ry * 0.72);
+  context.moveTo(cx + rx * 2.2, cy + ry * 0.18);
+  context.lineTo(cx + rx * 2.2, cy - ry * 0.72);
+  context.lineTo(cx + rx * 1.58, cy - ry * 0.72);
+  context.stroke();
+
+  for (const side of [-1, 1]) {
+    for (let valve = 0; valve < 3; valve += 1) {
+      const valveX = cx + side * (rx * (1.18 + valve * 0.34));
+      const valveY = cy - ry * (0.72 - (valve % 2) * 0.08);
+      context.fillStyle = "#3a6257";
+      context.beginPath();
+      context.arc(valveX, valveY, Math.max(4, rx * 0.07), 0, Math.PI * 2);
+      context.fill();
+      context.strokeStyle = "rgba(167, 224, 202, 0.7)";
+      context.beginPath();
+      context.moveTo(valveX - 5, valveY);
+      context.lineTo(valveX + 5, valveY);
+      context.moveTo(valveX, valveY - 5);
+      context.lineTo(valveX, valveY + 5);
+      context.stroke();
+    }
+  }
+
   context.fillStyle = "#182f30";
   context.fillRect(cx - rx * 2.48, cy + ry * 0.65, rx * 4.96, ry * 0.18);
   context.strokeStyle = "rgba(102, 179, 146, 0.26)";
@@ -330,6 +369,11 @@ function drawVignette() {
 const gameState = {
   started: false,
   completed: false,
+  docked: false,
+  trayLoaded: false,
+  valves: new Set(),
+  cycleRunning: false,
+  selectedChamber: "alpha",
   hull: 100,
   lastDamageAt: 0,
   lastTime: 0,
@@ -506,9 +550,16 @@ function updateGame(time) {
 
   if (distance < 72) {
     gameState.completed = true;
+    gameState.docked = true;
     document.querySelector("#objective-text").textContent = "Autoclave contact established";
     document.querySelector("#footer-status").textContent = "DOCKING SEQUENCE COMPLETE";
     document.querySelector(".system-status").lastChild.textContent = " LINK ESTABLISHED";
+    const consolePanel = document.querySelector("#autoclave-console");
+    if (!consolePanel.classList.contains("is-open")) {
+      consolePanel.classList.add("is-open");
+      consolePanel.setAttribute("aria-hidden", "false");
+      document.querySelector("#console-status").textContent = "LINKED";
+    }
   }
 
   if (time - gameState.lastDamageAt > 1000) {
@@ -587,9 +638,28 @@ playButton.addEventListener("click", () => {
   playHud.classList.add("is-active");
   gameState.started = true;
   gameState.completed = false;
+  gameState.docked = false;
+  gameState.trayLoaded = false;
+  gameState.valves.clear();
+  gameState.cycleRunning = false;
   gameState.hull = 100;
   gameState.lastTime = performance.now();
   resetCraft();
+  document.querySelector("#autoclave-console").classList.remove("is-open");
+  document.querySelector("#autoclave-console").setAttribute("aria-hidden", "true");
+  document.querySelector("#console-status").textContent = "OFFLINE";
+  document.querySelectorAll(".tray-rack span").forEach((slot) => slot.classList.remove("loaded"));
+  document.querySelectorAll(".valves button").forEach((valve) => valve.classList.remove("is-open"));
+  document.querySelector("#load-tray").disabled = false;
+  document.querySelector("#initiate-cycle").disabled = true;
+  document.querySelector("#pressure-value").textContent = "0.0 BAR";
+  document.querySelector("#temperature-value").textContent = "4°C";
+  document.querySelector("#objective-progress").style.width = "0%";
+  document.querySelector("#initiate-cycle").querySelector("b").textContent = "AUTOCLAVE CYCLE";
+  document.querySelectorAll(".chamber-card i").forEach((status, index) => {
+    status.classList.remove("ready");
+    status.textContent = ["EMPTY", "SEALED", "ISOLATED"][index];
+  });
   objectiveText.textContent = "Dock at the Autoclave";
   hullValue.textContent = "100%";
   footerStatus.textContent = "DIVE SEQUENCE ACTIVE";
@@ -603,6 +673,8 @@ document.addEventListener("keydown", (event) => {
   }
   if (event.key === "Escape") {
     closeInstructions();
+    autoclaveConsole.classList.remove("is-open");
+    autoclaveConsole.setAttribute("aria-hidden", "true");
   }
 });
 
@@ -621,4 +693,118 @@ document.querySelectorAll(".touch-controls button").forEach((button) => {
   const release = () => keys.delete(key);
   button.addEventListener("pointerup", release);
   button.addEventListener("pointercancel", release);
+});
+
+const autoclaveConsole = document.querySelector("#autoclave-console");
+const loadTrayButton = document.querySelector("#load-tray");
+const initiateButton = document.querySelector("#initiate-cycle");
+const pressureValue = document.querySelector("#pressure-value");
+const temperatureValue = document.querySelector("#temperature-value");
+
+document.querySelectorAll(".chamber-card").forEach((card) => {
+  card.addEventListener("click", () => {
+    if (!gameState.docked) {
+      return;
+    }
+    document.querySelectorAll(".chamber-card").forEach((item) => item.classList.remove("is-active"));
+    card.classList.add("is-active");
+    gameState.selectedChamber = card.dataset.chamber;
+  });
+});
+
+loadTrayButton.addEventListener("click", () => {
+  if (!gameState.docked || gameState.trayLoaded) {
+    return;
+  }
+  gameState.trayLoaded = true;
+  document.querySelectorAll(".tray-rack span").forEach((slot, index) => {
+    window.setTimeout(() => slot.classList.add("loaded"), index * 90);
+  });
+  loadTrayButton.textContent = "CORE SAMPLE LOADED";
+  loadTrayButton.disabled = true;
+  updateAutoclaveReadiness();
+});
+
+document.querySelectorAll(".valves button").forEach((valve) => {
+  valve.addEventListener("click", () => {
+    if (!gameState.docked) {
+      return;
+    }
+    const valveId = valve.dataset.valve;
+    if (gameState.valves.has(valveId)) {
+      gameState.valves.delete(valveId);
+      valve.classList.remove("is-open");
+    } else {
+      gameState.valves.add(valveId);
+      valve.classList.add("is-open");
+    }
+    const pressure = gameState.valves.size * 3.7;
+    pressureValue.textContent = `${pressure.toFixed(1)} BAR`;
+    updateAutoclaveReadiness();
+  });
+});
+
+function updateAutoclaveReadiness() {
+  const ready = gameState.trayLoaded && gameState.valves.size === 3;
+  initiateButton.disabled = !ready;
+  document.querySelector("#console-status").textContent = ready ? "READY" : "LINKED";
+  if (ready) {
+    temperatureValue.textContent = "121°C";
+  }
+}
+
+initiateButton.addEventListener("click", () => {
+  if (initiateButton.disabled || gameState.cycleRunning) {
+    return;
+  }
+  gameState.cycleRunning = true;
+  autoclaveConsole.classList.remove("is-open");
+  autoclaveConsole.setAttribute("aria-hidden", "true");
+  const overlay = document.querySelector("#cycle-overlay");
+  const cycleLabel = document.querySelector("#cycle-label");
+  const cyclePercent = document.querySelector("#cycle-percent");
+  const cycleProgress = document.querySelector("#cycle-progress");
+  overlay.classList.add("is-active");
+  overlay.setAttribute("aria-hidden", "false");
+
+  const stages = [
+    ["PRESSURIZING CHAMBER", 28],
+    ["STABILIZING CORE TEMPERATURE", 67],
+    ["STERILIZATION COMPLETE", 100],
+  ];
+  let stageIndex = 0;
+  cycleLabel.textContent = stages[0][0];
+  const cycleTimer = window.setInterval(() => {
+    const [label, target] = stages[Math.min(stageIndex, stages.length - 1)];
+    const current = Number.parseInt(cyclePercent.textContent, 10) || 0;
+    const next = Math.min(target, current + 1);
+    cyclePercent.textContent = `${next}%`;
+    cycleProgress.style.width = `${next}%`;
+    cycleLabel.textContent = label;
+
+    if (next >= target) {
+      stageIndex += 1;
+    }
+    if (stageIndex >= stages.length) {
+      window.clearInterval(cycleTimer);
+      window.setTimeout(() => {
+        overlay.classList.remove("is-active");
+        overlay.setAttribute("aria-hidden", "true");
+        autoclaveConsole.classList.add("is-open");
+        autoclaveConsole.setAttribute("aria-hidden", "false");
+        document.querySelector("#console-status").textContent = "COMPLETE";
+        initiateButton.disabled = true;
+        initiateButton.querySelector("b").textContent = "CYCLE COMPLETE";
+        objectiveText.textContent = "Autoclave sequence complete";
+        footerStatus.textContent = "SPECIMEN STERILIZED";
+        document.querySelector(".system-status").lastChild.textContent = " CYCLE COMPLETE";
+        document.querySelectorAll(".chamber-card").forEach((card) => {
+          card.querySelector("i").textContent = card.dataset.chamber === gameState.selectedChamber ? "PROCESSED" : "SEALED";
+          if (card.dataset.chamber === gameState.selectedChamber) {
+            card.querySelector("i").classList.add("ready");
+          }
+        });
+      }, 900);
+    }
+  }, 40);
 });
