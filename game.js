@@ -1313,6 +1313,18 @@ window.addEventListener("pagehide", () => {
   window.cancelAnimationFrame(animationFrame);
 });
 
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && gameState.started && !gameState.paused && !gameState.completed && !gameState.failed) {
+    togglePause();
+  }
+});
+
+window.addEventListener("blur", () => {
+  pointer.thrust = false;
+  pointer.active = false;
+  keys.clear();
+});
+
 const titleScreen = document.querySelector("#title-screen");
 const playButton = document.querySelector("#play-button");
 const instructionsButton = document.querySelector("#instructions-button");
