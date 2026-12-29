@@ -1,0 +1,141 @@
+:root {
+  color-scheme: dark;
+  font-family: "Segoe UI", sans-serif;
+  background: #06131b;
+  color: #e4f4f1;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgb(13 49 58 / 35%), transparent 58%),
+    #06131b;
+}
+
+.game-shell {
+  width: min(1120px, calc(100% - 48px));
+  margin: 0 auto;
+  padding: clamp(28px, 7vh, 72px) 0 24px;
+}
+
+.game-header,
+.game-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.eyebrow,
+.system-status,
+.canvas-caption,
+.game-footer {
+  font-family: Consolas, monospace;
+  letter-spacing: 0.12em;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: #61d9c2;
+  font-size: 11px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(28px, 5vw, 46px);
+  font-weight: 500;
+  letter-spacing: -0.06em;
+}
+
+h1 span {
+  color: #78a7a5;
+  font-size: 0.52em;
+  font-weight: 400;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.system-status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #a7c7c1;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.system-status span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #61d9c2;
+  box-shadow: 0 0 12px #61d9c2;
+}
+
+.game-frame {
+  position: relative;
+  overflow: hidden;
+  margin-top: 30px;
+  border: 1px solid rgb(117 200 191 / 25%);
+  background: #071920;
+  box-shadow: 0 22px 70px rgb(0 0 0 / 30%), inset 0 0 60px rgb(27 97 102 / 9%);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: min(62vh, 620px);
+  min-height: 320px;
+}
+
+.canvas-caption {
+  position: absolute;
+  right: 18px;
+  bottom: 15px;
+  left: 18px;
+  display: flex;
+  justify-content: space-between;
+  color: rgb(165 207 198 / 58%);
+  font-size: 9px;
+  pointer-events: none;
+}
+
+.game-footer {
+  margin-top: 15px;
+  color: #67817f;
+  font-size: 9px;
+}
+
+@media (max-width: 600px) {
+  .game-shell {
+    width: min(100% - 32px, 1120px);
+  }
+
+  .game-header {
+    align-items: flex-start;
+  }
+
+  .system-status {
+    margin-top: 5px;
+    font-size: 8px;
+  }
+
+  #game-canvas {
+    height: 58vh;
+    min-height: 300px;
+  }
+
+  .canvas-caption,
+  .game-footer {
+    font-size: 8px;
+    letter-spacing: 0.07em;
+  }
+}
