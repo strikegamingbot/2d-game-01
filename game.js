@@ -401,6 +401,58 @@ function drawMotes(time) {
   }
 }
 
+function drawDepthGradient(time) {
+  if (!gameState.started) {
+    return;
+  }
+  const bandY = height * (0.7 + Math.sin(time * 0.00022) * 0.09);
+  const bandX = width * (0.5 + Math.cos(time * 0.00016) * 0.18);
+  gameState.crushBand = bandY;
+
+  context.save();
+  const crushGradient = context.createLinearGradient(0, bandY - 30, 0, bandY + 46);
+  crushGradient.addColorStop(0, "rgba(5, 13, 16, 0)");
+  crushGradient.addColorStop(0.45, "rgba(91, 42, 44, 0.10)");
+  crushGradient.addColorStop(0.72, "rgba(154, 66, 58, 0.18)");
+  crushGradient.addColorStop(1, "rgba(5, 13, 16, 0)");
+  context.fillStyle = crushGradient;
+  context.fillRect(0, bandY - 30, width, 76);
+
+  context.setLineDash([7, 12]);
+  context.strokeStyle = "rgba(205, 128, 105, 0.24)";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.moveTo(0, bandY);
+  context.quadraticCurveTo(bandX, bandY - 24, width, bandY + 7);
+  context.stroke();
+  context.setLineDash([]);
+
+  context.restore();
+}
+
+function drawSonarSweep(time) {
+  if (!gameState.started) return;
+  const craft = gameState.craft;
+  if (!craft.x) return;
+  context.save();
+  context.translate(craft.x, craft.y);
+  const nearestJelly = jellyfish.reduce((nearest, jelly) => {
+    const x = jelly.x * width + Math.sin(time * 0.00018 + jelly.phase) * 18;
+    const y = jelly.y * height + Math.sin(time * jelly.speed + jelly.phase) * 18;
+    const distance = Math.hypot(craft.x - x, craft.y - y);
+    return distance < nearest.distance ? { x, y, distance } : nearest;
+  }, { distance: Infinity });
+  gameState.sonarDistance = nearestJelly.distance;
+
+  const sweepRadius = 28 + (time * 0.035) % 92;
+  context.strokeStyle = "rgba(132, 220, 190, 0.08)";
+  context.lineWidth = 1;
+  context.beginPath();
+  context.arc(0, 0, sweepRadius, 0, Math.PI * 2);
+  context.stroke();
+  context.restore();
+}
+
 function drawVignette() {
   const edge = context.createRadialGradient(
     width * 0.5,
@@ -418,6 +470,10 @@ function drawVignette() {
 
 const gameState = {
   started: false,
+  depth: 4820,
+  externalPressure: 482,
+  crushBand: 0,
+  sonarDistance: null,
   completed: false,
   paused: false,
   docked: false,
@@ -703,6 +759,35 @@ function updateGame(time) {
   craft.heading += ((craft.vx / speed) * 0.16 - craft.heading) * 0.12;
   craft.heading += (ballast.lateralTrim - craft.heading * 0.15) * 0.04 * delta;
 
+  gameState.depth = Math.round(3500 + (craft.y / height) * 1320);
+  gameState.externalPressure = Math.round(gameState.depth / 10);
+  const crushDistance = craft.y - gameState.crushBand;
+  const inCrushZone = crushDistance > -18 && crushDistance < 30;
+  const criticalDepth = gameState.depth > 4620 || inCrushZone;
+  const warningDepth = gameState.depth > 4300 || Math.abs(crushDistance) < 90;
+
+  document.querySelector("#crush-depth-value").textContent = `${gameState.depth.toLocaleString()} M`;
+  const crushLamp = document.querySelector("#crush-depth-lamp");
+  crushLamp.className = criticalDepth ? "is-critical" : warningDepth ? "is-warning" : "";
+  const pressureZone = document.querySelector("#pressure-zone-value");
+  pressureZone.textContent = criticalDepth ? "CRUSH ZONE" : warningDepth ? "PRESSURE RISE" : "STABLE";
+  pressureZone.style.color = criticalDepth ? "#d69a87" : warningDepth ? "#d3b968" : "";
+
+  if (gameState.sonarDistance !== null) {
+    const sonarMeters = Math.round(gameState.sonarDistance * 4);
+    document.querySelector("#sonar-distance").textContent = sonarMeters < 1000 ? `${sonarMeters} M` : `${(sonarMeters / 1000).toFixed(1)} KM`;
+    const normalizedX = clamp((gameState.craft.x / width - 0.5) * 34, -34, 34);
+    const normalizedY = clamp((gameState.craft.y / height - 0.5) * 34, -34, 34);
+    document.querySelector("#sonar-blip").style.transform =
+      `translate(calc(-50% + ${normalizedX}px), calc(-50% + ${normalizedY}px))`;
+  }
+
+  if ((criticalDepth || inCrushZone) && time - gameState.lastDamageAt > 1400) {
+    gameState.hull = clamp(gameState.hull - (criticalDepth ? 10 : 5), 0, 100);
+    gameState.lastDamageAt = time;
+    document.querySelector("#hull-value").textContent = `${gameState.hull}%`;
+  }
+
   const station = getStationTarget();
   const dx = station.x - craft.x;
   const dy = station.y - craft.y;
@@ -763,6 +848,8 @@ function render(time) {
   drawJellyfish(time);
   drawMotes(time);
   updateGame(time);
+  drawDepthGradient(time);
+  drawSonarSweep(time);
   if (gameState.started) {
     drawSubmersible(time);
   }
@@ -877,6 +964,7 @@ playButton.addEventListener("click", () => {
   closeInstructions();
   titleScreen.classList.add("is-leaving");
   playHud.classList.add("is-active");
+  document.querySelector("#depth-system").classList.add("is-active");
   levelIntro.classList.add("is-open");
   levelIntro.setAttribute("aria-hidden", "false");
   gameState.levelIntroActive = true;
@@ -897,6 +985,9 @@ playButton.addEventListener("click", () => {
   gameState.ballast = { alpha: 25, beta: 25, gamma: 25 };
   gameState.ballastSelected = "alpha";
   gameState.hull = 100;
+  gameState.depth = 4820;
+  gameState.externalPressure = 482;
+  gameState.sonarDistance = null;
   gameState.lastTime = performance.now();
   resetCraft();
   document.querySelector("#autoclave-console").classList.remove("is-open");
@@ -956,6 +1047,11 @@ playButton.addEventListener("click", () => {
   updateBallastUi();
   objectiveText.textContent = "Dock at the Autoclave";
   hullValue.textContent = "100%";
+  document.querySelector("#crush-depth-value").textContent = "4,820 M";
+  document.querySelector("#crush-depth-lamp").className = "";
+  document.querySelector("#pressure-zone-value").textContent = "STABLE";
+  document.querySelector("#pressure-zone-value").style.color = "";
+  document.querySelector("#sonar-distance").textContent = "---";
   footerStatus.textContent = "DIVE SEQUENCE ACTIVE";
   document.querySelector(".system-status").lastChild.textContent = " DESCENT ACTIVE";
 });

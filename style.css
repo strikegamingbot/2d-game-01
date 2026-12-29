@@ -582,6 +582,124 @@ h1 span {
   display: flex;
 }
 
+.depth-system {
+  position: absolute;
+  z-index: 6;
+  top: 82px;
+  right: 30px;
+  display: none;
+  width: 210px;
+  border: 1px solid rgb(137 184 169 / 16%);
+  background: rgb(4 18 20 / 72%);
+  font-family: Consolas, "Courier New", monospace;
+  backdrop-filter: blur(5px);
+}
+
+.depth-system.is-active {
+  display: grid;
+}
+
+.depth-system > div {
+  min-height: 42px;
+  border-bottom: 1px solid rgb(137 184 169 / 12%);
+}
+
+.depth-current,
+.pressure-zone {
+  position: relative;
+  padding: 7px 35px 7px 9px;
+}
+
+.depth-current span,
+.pressure-zone span,
+.sonar-readout span {
+  display: block;
+  color: #78988b;
+  font-size: 6px;
+  letter-spacing: 0.12em;
+}
+
+.depth-current b,
+.pressure-zone b {
+  display: block;
+  margin-top: 4px;
+  color: #d6e4de;
+  font-size: 9px;
+  font-weight: 400;
+}
+
+.depth-current i {
+  position: absolute;
+  top: 16px;
+  right: 10px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #80caaa;
+  box-shadow: 0 0 8px rgb(128 202 170 / 65%);
+}
+
+.depth-current i.is-warning {
+  background: #d1b36b;
+  box-shadow: 0 0 8px rgb(209 179 107 / 65%);
+}
+
+.depth-current i.is-critical {
+  background: #b86f60;
+  box-shadow: 0 0 8px rgb(184 111 96 / 65%);
+}
+
+.sonar-readout {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+}
+
+.sonar-screen {
+  position: relative;
+  height: 40px;
+  border: 1px solid rgb(137 184 169 / 18%);
+  border-radius: 50%;
+  background:
+    linear-gradient(90deg, transparent 49%, rgb(137 184 169 / 10%) 50%, transparent 51%),
+    linear-gradient(transparent 49%, rgb(137 184 169 / 10%) 50%, transparent 51%);
+  overflow: hidden;
+}
+
+.sonar-screen i {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid rgb(137 184 169 / 10%);
+  border-radius: 50%;
+}
+
+.sonar-screen i:last-of-type {
+  inset: 14px;
+}
+
+.sonar-screen span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #9ce2c4;
+  box-shadow: 0 0 7px #9ce2c4;
+  transform: translate(-50%, -50%);
+  transition: transform 180ms ease;
+}
+
+.sonar-readout b {
+  display: block;
+  margin-top: 5px;
+  color: #d0e2da;
+  font-size: 11px;
+  font-weight: 400;
+}
+
 .objective-card,
 .integrity-card {
   border-left: 1px solid rgb(120 209 177 / 72%);
@@ -1927,6 +2045,14 @@ h1 span {
   .node-hud {
     top: 12px;
     right: 12px;
+  }
+  .depth-system {
+    top: 58px;
+    right: 12px;
+    width: 178px;
+  }
+  .depth-system > div {
+    min-height: 38px;
   }
 
   .console-header h3 {
