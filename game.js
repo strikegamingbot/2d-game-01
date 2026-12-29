@@ -375,6 +375,11 @@ const gameState = {
   trayLoaded: false,
   valves: new Set(),
   cycleRunning: false,
+  pressureTarget: 11.1,
+  temperatureTarget: 121,
+  cycleSpeed: 1,
+  ballast: { alpha: 25, beta: 25, gamma: 25 },
+  ballastSelected: "alpha",
   selectedChamber: "alpha",
   hull: 100,
   lastDamageAt: 0,
@@ -536,6 +541,48 @@ function drawJellyfish(time) {
   }
 }
 
+function getBallastMetrics() {
+  const tanks = Object.values(gameState.ballast);
+  const average = tanks.reduce((total, level) => total + level, 0) / tanks.length;
+  const maximum = Math.max(...tanks);
+  const minimum = Math.min(...tanks);
+  const imbalance = maximum - minimum;
+  const lateralTrim = (gameState.ballast.alpha - gameState.ballast.gamma) * 0.0012;
+  const buoyancy = (average - 50) * 0.018;
+  return { average, imbalance, lateralTrim, buoyancy };
+}
+
+function updateBallastUi() {
+  for (const tankName of ["alpha", "beta", "gamma"]) {
+    const level = gameState.ballast[tankName];
+    document.querySelector(`#ballast-${tankName}-value`).textContent = `${level}%`;
+    document.querySelector(`#ballast-${tankName}-bar`).style.width = `${level}%`;
+  }
+
+  const selectedLevel = gameState.ballast[gameState.ballastSelected];
+  document.querySelector("#ballast-level").value = String(selectedLevel);
+  document.querySelector("#ballast-level-output").textContent = `${selectedLevel}%`;
+  const names = { alpha: "ALPHA // CH-01", beta: "BETA // CH-02", gamma: "GAMMA // CH-03" };
+  document.querySelector("#ballast-selected").textContent = names[gameState.ballastSelected];
+
+  const { average, imbalance } = getBallastMetrics();
+  const status = document.querySelector("#ballast-status");
+  if (imbalance >= 60) {
+    status.textContent = "CRITICAL IMBALANCE";
+  } else if (imbalance >= 35) {
+    status.textContent = "LIST DETECTED";
+  } else if (average > 80) {
+    status.textContent = "NEGATIVE BUOYANCY";
+  } else if (average < 20) {
+    status.textContent = "POSITIVE BUOYANCY";
+  } else {
+    status.textContent = "NEUTRAL TRIM";
+  }
+  if (typeof updateAutoclaveReadiness === "function") {
+    updateAutoclaveReadiness();
+  }
+}
+
 function updateGame(time) {
   if (!gameState.started || gameState.completed || gameState.paused) {
     return;
@@ -549,7 +596,9 @@ function updateGame(time) {
   const up = keys.has("ArrowUp") || keys.has("w");
   const down = keys.has("ArrowDown") || keys.has("s");
   const focusing = keys.has("Shift");
-  const speed = focusing ? 2.2 : 4.2;
+  const ballast = getBallastMetrics();
+  const handlingPenalty = clamp(ballast.imbalance / 260, 0, 0.28);
+  const speed = (focusing ? 2.2 : 4.2) * (1 - handlingPenalty);
 
   let ax = (right ? 1 : 0) - (left ? 1 : 0);
   let ay = (down ? 1 : 0) - (up ? 1 : 0);
@@ -569,9 +618,11 @@ function updateGame(time) {
 
   craft.vx += (ax * speed - craft.vx) * 0.14 * delta;
   craft.vy += (ay * speed - craft.vy) * 0.14 * delta;
+  craft.vy += ballast.buoyancy * delta;
   craft.x = clamp(craft.x + craft.vx * delta, 28, width - 28);
   craft.y = clamp(craft.y + craft.vy * delta, 35, height - 42);
   craft.heading += ((craft.vx / speed) * 0.16 - craft.heading) * 0.12;
+  craft.heading += (ballast.lateralTrim - craft.heading * 0.15) * 0.04 * delta;
 
   const station = getStationTarget();
   const dx = station.x - craft.x;
@@ -596,6 +647,11 @@ function updateGame(time) {
   }
 
   if (time - gameState.lastDamageAt > 1000) {
+    if (ballast.imbalance >= 60) {
+      gameState.hull = clamp(gameState.hull - 5, 0, 100);
+      gameState.lastDamageAt = time;
+      document.querySelector("#hull-value").textContent = `${gameState.hull}%`;
+    } else {
     for (const jelly of jellyfish) {
       const jellyX = jelly.x * width + Math.sin(time * 0.00018 + jelly.phase) * 18;
       const jellyY = jelly.y * height + Math.sin(time * jelly.speed + jelly.phase) * 18;
@@ -605,6 +661,7 @@ function updateGame(time) {
         document.querySelector("#hull-value").textContent = `${gameState.hull}%`;
         break;
       }
+    }
     }
   }
 }
@@ -736,6 +793,8 @@ playButton.addEventListener("click", () => {
   gameState.trayLoaded = false;
   gameState.valves.clear();
   gameState.cycleRunning = false;
+  gameState.ballast = { alpha: 25, beta: 25, gamma: 25 };
+  gameState.ballastSelected = "alpha";
   gameState.hull = 100;
   gameState.lastTime = performance.now();
   resetCraft();
@@ -746,14 +805,36 @@ playButton.addEventListener("click", () => {
   document.querySelectorAll(".valves button").forEach((valve) => valve.classList.remove("is-open"));
   document.querySelector("#load-tray").disabled = false;
   document.querySelector("#initiate-cycle").disabled = true;
-  document.querySelector("#pressure-value").textContent = "0.0 BAR";
-  document.querySelector("#temperature-value").textContent = "4°C";
+  setGaugePressure(0);
+  setGaugeTemperature(4);
+  pressureTarget.value = "11.1";
+  pressureTargetOutput.textContent = "11.1 BAR";
+  temperatureTarget.value = "121";
+  temperatureTargetOutput.textContent = "121°C";
+  cycleSpeed.value = "1";
+  cycleSpeedOutput.textContent = "1.0×";
+  pressureTarget.disabled = false;
+  temperatureTarget.disabled = false;
+  cycleSpeed.disabled = false;
+  document.querySelector("#ballast-level").disabled = false;
+  document.querySelector("#ballast-purge").disabled = false;
+  document.querySelectorAll(".ballast-tank").forEach((tank) => { tank.disabled = false; });
+  document.querySelector("#ballast-level").disabled = false;
+  document.querySelector("#ballast-purge").disabled = false;
+  document.querySelectorAll(".ballast-tank").forEach((tank) => { tank.disabled = false; });
+  gameState.pressureTarget = 11.1;
+  gameState.temperatureTarget = 121;
+  gameState.cycleSpeed = 1;
   document.querySelector("#objective-progress").style.width = "0%";
   document.querySelector("#initiate-cycle").querySelector("b").textContent = "AUTOCLAVE CYCLE";
   document.querySelectorAll(".chamber-card i").forEach((status, index) => {
     status.classList.remove("ready");
     status.textContent = ["EMPTY", "SEALED", "ISOLATED"][index];
   });
+  document.querySelectorAll(".ballast-tank").forEach((tank) => {
+    tank.classList.toggle("is-selected", tank.dataset.tank === "alpha");
+  });
+  updateBallastUi();
   objectiveText.textContent = "Dock at the Autoclave";
   hullValue.textContent = "100%";
   footerStatus.textContent = "DIVE SEQUENCE ACTIVE";
@@ -832,6 +913,74 @@ const loadTrayButton = document.querySelector("#load-tray");
 const initiateButton = document.querySelector("#initiate-cycle");
 const pressureValue = document.querySelector("#pressure-value");
 const temperatureValue = document.querySelector("#temperature-value");
+const centralGauge = document.querySelector("#central-gauge");
+const gaugeNeedle = document.querySelector("#gauge-needle");
+const pressureState = document.querySelector("#pressure-state");
+const temperatureProgress = document.querySelector("#temperature-progress");
+const temperatureState = document.querySelector("#temperature-state");
+const pressureTarget = document.querySelector("#pressure-target");
+const pressureTargetOutput = document.querySelector("#pressure-target-output");
+const temperatureTarget = document.querySelector("#temperature-target");
+const temperatureTargetOutput = document.querySelector("#temperature-target-output");
+const cycleSpeed = document.querySelector("#cycle-speed");
+const cycleSpeedOutput = document.querySelector("#cycle-speed-output");
+
+pressureTarget.addEventListener("input", () => {
+  const value = Number.parseFloat(pressureTarget.value);
+  gameState.pressureTarget = value;
+  pressureTargetOutput.textContent = `${value.toFixed(1)} BAR`;
+  if (!gameState.cycleRunning) {
+    setGaugePressure(value);
+  }
+});
+
+temperatureTarget.addEventListener("input", () => {
+  const value = Number.parseInt(temperatureTarget.value, 10);
+  gameState.temperatureTarget = value;
+  temperatureTargetOutput.textContent = `${value}°C`;
+  if (!gameState.cycleRunning) {
+    setGaugeTemperature(value);
+  }
+});
+
+cycleSpeed.addEventListener("input", () => {
+  const value = Number.parseFloat(cycleSpeed.value);
+  gameState.cycleSpeed = value;
+  cycleSpeedOutput.textContent = `${value.toFixed(1)}×`;
+});
+
+function setGaugePressure(bar) {
+  const pressure = clamp(bar, 0, 15);
+  const needleAngle = -135 + (pressure / 15) * 270;
+  centralGauge.setAttribute("aria-valuenow", pressure.toFixed(1));
+  gaugeNeedle.style.transform = `rotate(${needleAngle}deg)`;
+  pressureValue.textContent = pressure.toFixed(1);
+  centralGauge.classList.remove("is-warning", "is-critical");
+
+  if (pressure < 4) {
+    pressureState.textContent = "STANDBY";
+  } else if (pressure < 11) {
+    pressureState.textContent = "BUILDING";
+  } else if (pressure < 14) {
+    centralGauge.classList.add("is-warning");
+    pressureState.textContent = "NOMINAL";
+  } else {
+    centralGauge.classList.add("is-critical");
+    pressureState.textContent = "OVER LIMIT";
+  }
+}
+
+function setGaugeTemperature(celsius) {
+  const temperature = clamp(celsius, 4, 121);
+  temperatureValue.textContent = `${Math.round(temperature)}°C`;
+  temperatureProgress.style.width = `${clamp(((temperature - 4) / 117) * 100, 3, 100)}%`;
+  temperatureProgress.style.background = temperature > 105 ? "#d3b368" : "#7ecdaa";
+  temperatureState.textContent =
+    temperature < 30 ? "AMBIENT" :
+    temperature < 80 ? "WARMING" :
+    temperature < 115 ? "HEATING" :
+    "STERILIZATION";
+}
 
 document.querySelectorAll(".chamber-card").forEach((card) => {
   card.addEventListener("click", () => {
@@ -841,7 +990,34 @@ document.querySelectorAll(".chamber-card").forEach((card) => {
     document.querySelectorAll(".chamber-card").forEach((item) => item.classList.remove("is-active"));
     card.classList.add("is-active");
     gameState.selectedChamber = card.dataset.chamber;
+    gameState.ballastSelected = card.dataset.chamber;
+    document.querySelectorAll(".ballast-tank").forEach((tank) => {
+      tank.classList.toggle("is-selected", tank.dataset.tank === gameState.ballastSelected);
+    });
+    updateBallastUi();
   });
+});
+
+document.querySelectorAll(".ballast-tank").forEach((tank) => {
+  tank.addEventListener("click", () => {
+    if (gameState.cycleRunning) return;
+    gameState.ballastSelected = tank.dataset.tank;
+    document.querySelectorAll(".ballast-tank").forEach((item) => item.classList.toggle("is-selected", item === tank));
+    updateBallastUi();
+  });
+});
+
+document.querySelector("#ballast-level").addEventListener("input", (event) => {
+  if (gameState.cycleRunning) return;
+  const level = Number.parseInt(event.target.value, 10);
+  gameState.ballast[gameState.ballastSelected] = level;
+  updateBallastUi();
+});
+
+document.querySelector("#ballast-purge").addEventListener("click", () => {
+  if (gameState.cycleRunning) return;
+  gameState.ballast[gameState.ballastSelected] = 0;
+  updateBallastUi();
 });
 
 loadTrayButton.addEventListener("click", () => {
@@ -872,16 +1048,23 @@ document.querySelectorAll(".valves button").forEach((valve) => {
     }
     const pressure = gameState.valves.size * 3.7;
     pressureValue.textContent = `${pressure.toFixed(1)} BAR`;
+    setGaugePressure(pressure);
     updateAutoclaveReadiness();
   });
 });
 
 function updateAutoclaveReadiness() {
-  const ready = gameState.trayLoaded && gameState.valves.size === 3;
+  const ballast = getBallastMetrics();
+  const ready = gameState.trayLoaded && gameState.valves.size === 3 && ballast.imbalance < 60;
   initiateButton.disabled = !ready;
-  document.querySelector("#console-status").textContent = ready ? "READY" : "LINKED";
+  document.querySelector("#console-status").textContent =
+    ballast.imbalance >= 60 ? "UNSTABLE" : ready ? "READY" : "LINKED";
   if (ready) {
-    temperatureValue.textContent = "121°C";
+    setGaugeTemperature(gameState.temperatureTarget);
+  } else if (gameState.trayLoaded) {
+    setGaugeTemperature(28);
+  } else {
+    setGaugeTemperature(4);
   }
 }
 
@@ -890,6 +1073,12 @@ initiateButton.addEventListener("click", () => {
     return;
   }
   gameState.cycleRunning = true;
+  pressureTarget.disabled = true;
+  temperatureTarget.disabled = true;
+  cycleSpeed.disabled = true;
+  document.querySelector("#ballast-level").disabled = true;
+  document.querySelector("#ballast-purge").disabled = true;
+  document.querySelectorAll(".ballast-tank").forEach((tank) => { tank.disabled = true; });
   autoclaveConsole.classList.remove("is-open");
   autoclaveConsole.setAttribute("aria-hidden", "true");
   const overlay = document.querySelector("#cycle-overlay");
@@ -909,10 +1098,12 @@ initiateButton.addEventListener("click", () => {
   const cycleTimer = window.setInterval(() => {
     const [label, target] = stages[Math.min(stageIndex, stages.length - 1)];
     const current = Number.parseInt(cyclePercent.textContent, 10) || 0;
-    const next = Math.min(target, current + 1);
+    const next = Math.min(target, current + Math.ceil(gameState.cycleSpeed));
     cyclePercent.textContent = `${next}%`;
     cycleProgress.style.width = `${next}%`;
     cycleLabel.textContent = label;
+    setGaugePressure(gameState.pressureTarget * (0.7 + (next * 0.3) / 100));
+    setGaugeTemperature(4 + ((gameState.temperatureTarget - 4) * next) / 100);
 
     if (next >= target) {
       stageIndex += 1;
@@ -927,6 +1118,9 @@ initiateButton.addEventListener("click", () => {
         document.querySelector("#console-status").textContent = "COMPLETE";
         initiateButton.disabled = true;
         initiateButton.querySelector("b").textContent = "CYCLE COMPLETE";
+        pressureTarget.disabled = false;
+        temperatureTarget.disabled = false;
+        cycleSpeed.disabled = false;
         objectiveText.textContent = "Autoclave sequence complete";
         footerStatus.textContent = "SPECIMEN STERILIZED";
         document.querySelector(".system-status").lastChild.textContent = " CYCLE COMPLETE";
@@ -940,3 +1134,5 @@ initiateButton.addEventListener("click", () => {
     }
   }, 40);
 });
+
+updateBallastUi();

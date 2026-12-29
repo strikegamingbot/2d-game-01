@@ -769,6 +769,129 @@ h1 span {
   color: #82d5b3;
 }
 
+.ballast-panel {
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid rgb(137 184 169 / 16%);
+  background: rgb(3 16 18 / 54%);
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.ballast-header,
+.ballast-actions,
+.ballast-actions label > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ballast-header {
+  margin-bottom: 7px;
+}
+
+.ballast-header span,
+.ballast-header small,
+.ballast-header b,
+.ballast-actions b,
+.ballast-actions output {
+  color: #78988b;
+  font-size: 7px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.ballast-header b {
+  display: block;
+  margin-top: 3px;
+  color: #b2cabf;
+}
+
+.ballast-header small {
+  color: #91aa9f;
+}
+
+.ballast-tanks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ballast-tank {
+  display: grid;
+  grid-template-columns: 1fr 58px 28px;
+  align-items: center;
+  min-height: 32px;
+  padding: 5px 7px;
+  border: 1px solid rgb(137 184 169 / 16%);
+  background: rgb(11 34 33 / 55%);
+  color: #91a99f;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.ballast-tank.is-selected {
+  border-color: rgb(126 202 178 / 58%);
+  background: rgb(20 63 55 / 68%);
+}
+
+.ballast-tank span,
+.ballast-tank em {
+  font-size: 7px;
+  font-style: normal;
+}
+
+.ballast-tank i {
+  height: 4px;
+  overflow: hidden;
+  background: rgb(137 184 169 / 13%);
+}
+
+.ballast-tank i b {
+  display: block;
+  width: 25%;
+  height: 100%;
+  background: #7dc8ac;
+  box-shadow: 0 0 7px rgb(125 200 172 / 38%);
+  transition: width 220ms ease;
+}
+
+.ballast-tank em {
+  text-align: right;
+}
+
+.ballast-actions {
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.ballast-actions label {
+  flex: 1;
+}
+
+.ballast-actions label > span {
+  margin-bottom: 4px;
+}
+
+.ballast-actions input {
+  width: 100%;
+  height: 10px;
+  margin: 0;
+  accent-color: #79bea5;
+  cursor: pointer;
+}
+
+.ballast-actions button {
+  width: 62px;
+  height: 28px;
+  border: 1px solid rgb(137 184 169 / 24%);
+  background: rgb(21 61 54 / 75%);
+  color: #bcd4ca;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+}
+
 .console-layout {
   display: grid;
   grid-template-columns: 1.12fr 0.88fr;
@@ -906,16 +1029,242 @@ h1 span {
 
 .pressure-readout {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 150px 1fr;
   margin-top: 8px;
-  padding: 8px 10px;
+  padding: 8px 10px 8px 7px;
 }
 
-.pressure-readout b {
+.central-gauge {
+  display: grid;
+  place-items: center;
+}
+
+.gauge-ring {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  border: 1px solid rgb(137 202 181 / 30%);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 55%, rgb(22 61 54 / 68%) 0 38%, transparent 39%),
+    conic-gradient(from 225deg,
+      #69bea1 0deg 72deg,
+      #b3c898 72deg 108deg,
+      #d5bc78 108deg 135deg,
+      #9e5f55 135deg 180deg,
+      transparent 180deg 360deg);
+  box-shadow:
+    inset 0 0 24px rgb(0 0 0 / 38%),
+    0 0 18px rgb(73 158 132 / 8%);
+  transition: box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.gauge-ring::before {
+  position: absolute;
+  inset: 9px;
+  border: 1px solid rgb(171 211 196 / 16%);
+  border-radius: 50%;
+  background: #09191b;
+  content: "";
+}
+
+.gauge-ticks {
+  position: absolute;
+  z-index: 2;
+  inset: 18px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 225deg,
+    rgb(194 221 209 / 58%) 0deg 1deg,
+    transparent 1deg 12deg);
+  mask: radial-gradient(circle, transparent 0 74%, #000 75%);
+}
+
+.gauge-needle {
+  position: absolute;
+  z-index: 4;
+  bottom: 50%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 48px;
+  border-radius: 2px;
+  background: #dce9e2;
+  box-shadow: 0 0 7px rgb(220 233 226 / 55%);
+  transform: rotate(-135deg);
+  transform-origin: 50% 100%;
+  transition: transform 320ms cubic-bezier(.2,.8,.2,1), background 180ms ease;
+}
+
+.gauge-center {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(50% - 5px);
+  left: calc(50% - 5px);
+  width: 10px;
+  height: 10px;
+  border: 2px solid #9dc2b3;
+  border-radius: 50%;
+  background: #18322f;
+}
+
+.gauge-readout {
+  position: absolute;
+  z-index: 6;
+  right: 0;
+  bottom: 22px;
+  left: 0;
+  text-align: center;
+}
+
+.gauge-readout span {
+  display: block;
+  margin: 0 0 2px;
+  color: #83b8a4;
+  font-size: 6px;
+  letter-spacing: 0.12em;
+}
+
+.gauge-readout b {
+  display: block;
+  color: #edf5f1;
+  font-size: 22px;
+  line-height: 1;
+  font-weight: 400;
+}
+
+.gauge-readout small {
+  color: #91aa9f;
+  font-size: 7px;
+  letter-spacing: 0.12em;
+}
+
+.temperature-readout {
+  align-self: center;
+  min-width: 0;
+  padding: 8px 4px 8px 12px;
+  border-left: 1px solid rgb(137 184 169 / 14%);
+}
+
+.temperature-readout span,
+.temperature-readout small {
+  display: block;
+  color: #78988b;
+  font-size: 7px;
+  letter-spacing: 0.12em;
+}
+
+.temperature-readout b {
   display: block;
   color: #d2e5db;
-  font-size: 12px;
+  font-size: 24px;
   font-weight: 400;
+  margin: 5px 0 8px;
+}
+
+.temperature-bar {
+  height: 3px;
+  background: rgb(137 184 169 / 12%);
+}
+
+.temperature-bar i {
+  display: block;
+  width: 3%;
+  height: 100%;
+  background: #7ecdaa;
+  box-shadow: 0 0 8px rgb(126 205 170 / 55%);
+  transition: width 300ms ease, background 180ms ease;
+}
+
+.temperature-readout small {
+  margin-top: 7px;
+  color: #92ac9f;
+}
+
+.system-controls {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+  padding: 9px 10px 8px;
+  border: 1px solid rgb(137 184 169 / 16%);
+  background: rgb(3 16 18 / 54%);
+  font-family: Consolas, "Courier New", monospace;
+}
+
+.system-controls label {
+  min-width: 0;
+}
+
+.system-controls label > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin-bottom: 7px;
+}
+
+.system-controls b,
+.system-controls output {
+  color: #91aa9f;
+  font-size: 6px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.system-controls output {
+  color: #d6e5de;
+  white-space: nowrap;
+}
+
+.system-controls input[type="range"] {
+  width: 100%;
+  height: 12px;
+  margin: 0;
+  accent-color: #79bea5;
+  cursor: pointer;
+}
+
+.system-controls input[type="range"]::-webkit-slider-runnable-track {
+  height: 3px;
+  background: rgb(137 184 169 / 22%);
+}
+
+.system-controls input[type="range"]::-webkit-slider-thumb {
+  margin-top: -5px;
+  width: 12px;
+  height: 12px;
+  border: 1px solid #acd2c2;
+  border-radius: 50%;
+  background: #23483f;
+  box-shadow: 0 0 7px rgb(121 190 165 / 32%);
+  -webkit-appearance: none;
+}
+
+.system-controls input[type="range"]::-moz-range-track {
+  height: 3px;
+  background: rgb(137 184 169 / 22%);
+}
+
+.central-gauge.is-warning .gauge-ring {
+  border-color: rgb(211 188 120 / 64%);
+  box-shadow: 0 0 20px rgb(188 159 88 / 12%);
+}
+
+.central-gauge.is-warning .gauge-readout span {
+  color: #d3b968;
+}
+
+.central-gauge.is-critical .gauge-ring {
+  border-color: rgb(201 126 107 / 72%);
+  box-shadow: 0 0 24px rgb(201 126 107 / 18%);
+}
+
+.central-gauge.is-critical .gauge-readout span,
+.central-gauge.is-critical .gauge-readout b {
+  color: #d69a87;
+}
+
+.central-gauge.is-critical .gauge-needle {
+  background: #dfa292;
 }
 
 .initiate-button {
@@ -1223,6 +1572,30 @@ h1 span {
     bottom: 10px;
     width: calc(100% - 20px);
     padding: 16px;
+  }
+
+  .system-controls {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 7px 6px;
+  }
+
+  .system-controls label > span {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ballast-tanks {
+    gap: 4px;
+  }
+
+  .ballast-tank {
+    grid-template-columns: 1fr 40px 24px;
+    padding: 4px;
+  }
+
+  .ballast-header small {
+    display: none;
   }
 
   .console-header h3 {
