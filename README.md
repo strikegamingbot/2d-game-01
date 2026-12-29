@@ -41,10 +41,10 @@ Open `index.html` directly in a modern browser, or deploy the repository as a st
 No dependencies or build tools are required:
 
 ```powershell
-python -m http.server 8080
+node -e "const http=require('http'),fs=require('fs'),path=require('path');const root=process.cwd();http.createServer((req,res)=>{const p=path.join(root,req.url==='/'?'index.html':decodeURIComponent(req.url.slice(1)));fs.readFile(p,(e,d)=>{if(e){res.writeHead(404);res.end('Not found');return;}res.end(d);});}).listen(8080,'127.0.0.1',()=>console.log('Nauticlus: http://127.0.0.1:8080'));"
 ```
 
-Visit `http://localhost:8080/`.
+Visit `http://127.0.0.1:8080/`.
 
 ## Deployment
 
