@@ -3,34 +3,51 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#06131b" />
-    <title>Nauticlus: Autoclave — Phase 1</title>
+    <meta name="theme-color" content="#041015" />
+    <title>Nauticlus — The Abyssal Autoclave</title>
     <link rel="stylesheet" href="style.css" />
     <script src="game.js" defer></script>
   </head>
   <body>
     <main class="game-shell">
       <header class="game-header">
-        <div>
-          <p class="eyebrow">NAUTICLUS // DEEP SYSTEMS</p>
-          <h1>Autoclave <span>Phase 1</span></h1>
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true"><span></span></div>
+          <div>
+            <p class="eyebrow">NAUTICLUS DEEP SYSTEMS <span>// 09</span></p>
+            <h1>THE ABYSSAL <span>AUTOCLAVE</span></h1>
+          </div>
         </div>
-        <p class="system-status"><span aria-hidden="true"></span> SYSTEM ONLINE</p>
+        <div class="header-meta">
+          <span class="phase-tag">FIELD LOG <b>01</b></span>
+          <p class="system-status"><span aria-hidden="true"></span> SIGNAL STABLE</p>
+        </div>
       </header>
 
       <section class="game-frame" aria-label="Game area">
-        <canvas id="game-canvas" aria-label="Nauticlus game canvas">
+        <canvas id="game-canvas" aria-label="Animated view of an abyssal ocean trench with a submerged research structure">
           Your browser does not support the HTML canvas element.
         </canvas>
-        <div class="canvas-caption" aria-hidden="true">
-          <span>SECTOR 01</span>
-          <span>INITIALIZING ENVIRONMENT</span>
+        <div class="environment-readout readout-top" aria-hidden="true">
+          <span>PELAGIC ZONE</span>
+          <b>HADAL DESCENT <i>07</i></b>
+        </div>
+        <div class="depth-readout" aria-hidden="true">
+          <span class="depth-rule"></span>
+          <span>DEPTH</span>
+          <b>4,820 <small>m</small></b>
+          <span class="depth-caption">BELOW THE LIGHT</span>
+        </div>
+        <div class="environment-readout readout-bottom" aria-hidden="true">
+          <span class="signal-pulse"></span>
+          <span>ANOMALOUS THERMAL SIGNATURE</span>
+          <b>RANGE 260 m <i>↗</i></b>
         </div>
       </section>
 
       <footer class="game-footer">
-        <span>NAUTICLUS AUTOCLAVE</span>
-        <span>PHASE 1 // CANVAS ONLINE</span>
+        <span><b>●</b> ENVIRONMENTAL SURVEY IN PROGRESS</span>
+        <span>THE ABYSS IS NOT EMPTY <i>—</i> 01 / 09</span>
       </footer>
     </main>
   </body>
