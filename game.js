@@ -317,6 +317,55 @@ function drawBioluminescence(time) {
   });
 }
 
+function drawNodeTwo(time) {
+  if (!gameState.started) {
+    return;
+  }
+  const x = width * 0.82;
+  const y = height * 0.66;
+  const active = gameState.nodeStage === 2;
+  const pulse = 0.5 + Math.sin(time * 0.003) * 0.12;
+  context.strokeStyle = active ? "rgba(123, 216, 183, 0.34)" : "rgba(123, 216, 183, 0.08)";
+  context.lineWidth = 1;
+  context.setLineDash([5, 8]);
+  context.beginPath();
+  context.moveTo(width * 0.52, height * 0.625);
+  context.bezierCurveTo(width * 0.64, height * 0.58, width * 0.72, height * 0.69, x, y);
+  context.stroke();
+  context.setLineDash([]);
+  context.save();
+  context.translate(x, y);
+
+  context.strokeStyle = active ? `rgba(124, 223, 188, ${pulse})` : "rgba(112, 156, 146, 0.22)";
+  context.lineWidth = 2;
+  context.beginPath();
+  context.moveTo(-42, 14);
+  context.lineTo(-42, -18);
+  context.lineTo(-18, -18);
+  context.lineTo(-18, 14);
+  context.moveTo(18, 14);
+  context.lineTo(18, -18);
+  context.lineTo(42, -18);
+  context.lineTo(42, 14);
+  context.stroke();
+
+  context.fillStyle = active ? "#173f38" : "#102825";
+  context.fillRect(-36, -14, 72, 28);
+  context.strokeStyle = active ? "rgba(167, 233, 207, 0.62)" : "rgba(137, 177, 166, 0.28)";
+  context.strokeRect(-27, -8, 54, 16);
+
+  context.fillStyle = active ? "#86d7b8" : "#55776c";
+  context.beginPath();
+  context.arc(0, 0, 5, 0, Math.PI * 2);
+  context.fill();
+
+  context.fillStyle = active ? "rgba(166, 231, 207, 0.7)" : "rgba(137, 177, 166, 0.32)";
+  context.font = `${clamp(width / 1050, 0.7, 1) * 8}px Consolas, monospace`;
+  context.textAlign = "center";
+  context.fillText("N-02", 0, 32);
+  context.restore();
+}
+
 function drawThermalVent(time) {
   const x = width * 0.86;
   const y = height * 0.795;
@@ -379,6 +428,10 @@ const gameState = {
     { state: "empty", progress: 0 },
     { state: "empty", progress: 0 },
   ],
+  nodeStage: 1,
+  levelIntroActive: false,
+  nodeOneConnected: false,
+  nodeTwoConnected: false,
   valves: new Set(),
   cycleRunning: false,
   pressureTarget: 11.1,
@@ -402,7 +455,27 @@ const jellyfish = [
 ];
 
 function getStationTarget() {
+  if (gameState.nodeStage === 2) {
+    return { x: width * 0.82, y: height * 0.66 };
+  }
   return { x: width * 0.52, y: height * 0.625 };
+}
+
+function completeNodeTwo() {
+  if (gameState.nodeStage !== 2 || gameState.nodeTwoConnected) {
+    return;
+  }
+  gameState.nodeTwoConnected = true;
+  gameState.completed = true;
+  document.querySelector("#objective-text").textContent = "Two-node link complete";
+  document.querySelector("#footer-status").textContent = "NODE II // LINK ESTABLISHED";
+  document.querySelector(".system-status").lastChild.textContent = " LEVEL COMPLETE";
+  document.querySelector("#node-two-hud").classList.remove("is-active");
+  document.querySelector("#node-two-hud").classList.add("is-complete");
+  document.querySelector("#node-two-marker").classList.add("is-complete");
+  document.querySelector(".route-line").classList.add("is-active");
+  setInstrumentStatus("LEVEL COMPLETE", "online");
+  setInstrumentProgram(100, "COMPLETE");
 }
 
 function resetCraft() {
@@ -590,7 +663,7 @@ function updateBallastUi() {
 }
 
 function updateGame(time) {
-  if (!gameState.started || gameState.completed || gameState.paused) {
+  if (!gameState.started || gameState.completed || gameState.paused || gameState.levelIntroActive) {
     return;
   }
 
@@ -639,16 +712,22 @@ function updateGame(time) {
   objectiveProgress.style.width = `${progress}%`;
 
   if (distance < 72) {
-    gameState.completed = true;
-    gameState.docked = true;
-    document.querySelector("#objective-text").textContent = "Autoclave contact established";
-    document.querySelector("#footer-status").textContent = "DOCKING SEQUENCE COMPLETE";
-    document.querySelector(".system-status").lastChild.textContent = " LINK ESTABLISHED";
-    const consolePanel = document.querySelector("#autoclave-console");
-    if (!consolePanel.classList.contains("is-open")) {
-      consolePanel.classList.add("is-open");
-      consolePanel.setAttribute("aria-hidden", "false");
-      document.querySelector("#console-status").textContent = "LINKED";
+    if (gameState.nodeStage === 1) {
+      gameState.docked = true;
+      gameState.nodeOneConnected = true;
+      document.querySelector("#objective-text").textContent = "Autoclave Node I linked";
+      document.querySelector("#footer-status").textContent = "NODE I // DOCKED";
+      document.querySelector(".system-status").lastChild.textContent = " NODE I LINKED";
+      document.querySelector("#node-one-hud").classList.remove("is-active");
+      document.querySelector("#node-one-hud").classList.add("is-complete");
+      const consolePanel = document.querySelector("#autoclave-console");
+      if (!consolePanel.classList.contains("is-open")) {
+        consolePanel.classList.add("is-open");
+        consolePanel.setAttribute("aria-hidden", "false");
+        document.querySelector("#console-status").textContent = "LINKED";
+      }
+    } else if (gameState.nodeStage === 2 && !gameState.nodeTwoConnected) {
+      completeNodeTwo();
     }
   }
 
@@ -679,6 +758,7 @@ function render(time) {
   drawStation(time);
   drawSeafloor();
   drawThermalVent(time);
+  drawNodeTwo(time);
   drawBioluminescence(time);
   drawJellyfish(time);
   drawMotes(time);
@@ -714,6 +794,13 @@ canvas.addEventListener("pointerdown", (event) => {
   pointer.y = event.clientY - bounds.top;
   pointer.active = true;
   pointer.thrust = true;
+  if (gameState.nodeStage === 2) {
+    const node = getStationTarget();
+    if (Math.hypot(pointer.x - node.x, pointer.y - node.y) < 58) {
+      completeNodeTwo();
+      pointer.thrust = false;
+    }
+  }
   canvas.setPointerCapture?.(event.pointerId);
 });
 
@@ -741,6 +828,8 @@ const footerStatus = document.querySelector("#footer-status");
 const playHud = document.querySelector("#play-hud");
 const objectiveText = document.querySelector("#objective-text");
 const hullValue = document.querySelector("#hull-value");
+const levelIntro = document.querySelector("#level-intro");
+const levelIntroClose = document.querySelector("#level-intro-close");
 const pauseOverlay = document.querySelector("#pause-overlay");
 const restartButton = document.querySelector("#restart-button");
 
@@ -788,6 +877,9 @@ playButton.addEventListener("click", () => {
   closeInstructions();
   titleScreen.classList.add("is-leaving");
   playHud.classList.add("is-active");
+  levelIntro.classList.add("is-open");
+  levelIntro.setAttribute("aria-hidden", "false");
+  gameState.levelIntroActive = true;
   gameState.started = true;
   gameState.paused = false;
   pointer.active = false;
@@ -796,6 +888,9 @@ playButton.addEventListener("click", () => {
   pauseOverlay.setAttribute("aria-hidden", "true");
   gameState.completed = false;
   gameState.docked = false;
+  gameState.nodeStage = 1;
+  gameState.nodeOneConnected = false;
+  gameState.nodeTwoConnected = false;
   gameState.trayLoaded = false;
   gameState.valves.clear();
   gameState.cycleRunning = false;
@@ -851,6 +946,10 @@ playButton.addEventListener("click", () => {
     status.classList.remove("ready");
     status.textContent = ["EMPTY", "SEALED", "ISOLATED"][index];
   });
+  document.querySelector("#node-one-hud").className = "node-hud-item is-active";
+  document.querySelector("#node-two-hud").className = "node-hud-item";
+  document.querySelector("#node-two-marker").className = "node-marker";
+  document.querySelector(".route-line").className = "route-line";
   document.querySelectorAll(".ballast-tank").forEach((tank) => {
     tank.classList.toggle("is-selected", tank.dataset.tank === "alpha");
   });
@@ -859,6 +958,18 @@ playButton.addEventListener("click", () => {
   hullValue.textContent = "100%";
   footerStatus.textContent = "DIVE SEQUENCE ACTIVE";
   document.querySelector(".system-status").lastChild.textContent = " DESCENT ACTIVE";
+});
+
+levelIntroClose.addEventListener("click", () => {
+  levelIntro.classList.remove("is-open");
+  levelIntro.setAttribute("aria-hidden", "true");
+  gameState.levelIntroActive = false;
+  gameState.lastTime = performance.now();
+  levelIntroClose.blur();
+});
+
+document.querySelector("#node-two-hud").addEventListener("click", () => {
+  completeNodeTwo();
 });
 
 document.addEventListener("keydown", (event) => {
@@ -1240,9 +1351,6 @@ initiateButton.addEventListener("click", () => {
         pressureTarget.disabled = false;
         temperatureTarget.disabled = false;
         cycleSpeed.disabled = false;
-        objectiveText.textContent = "Autoclave sequence complete";
-        footerStatus.textContent = "SPECIMEN STERILIZED";
-        document.querySelector(".system-status").lastChild.textContent = " CYCLE COMPLETE";
         document.querySelectorAll(".chamber-card").forEach((card) => {
           card.querySelector("i").textContent =
             card.dataset.chamber === gameState.selectedChamber
@@ -1260,9 +1368,17 @@ initiateButton.addEventListener("click", () => {
         });
         updateTrayStatus();
         if (validSterilization) {
-          objectiveText.textContent = "4 of 4 samples sterilized";
-          footerStatus.textContent = "SPECIMEN STERILIZED";
+          gameState.nodeStage = 2;
+          gameState.completed = false;
+          objectiveText.textContent = "Proceed to Node II";
+          footerStatus.textContent = "NODE I COMPLETE // ROUTE NODE II";
           document.querySelector(".system-status").lastChild.textContent = " CYCLE COMPLETE";
+          document.querySelector("#node-one-hud").classList.add("is-complete");
+          document.querySelector("#node-two-hud").classList.add("is-active");
+          document.querySelector(".route-line").classList.add("is-active");
+          document.querySelector("#node-two-marker").classList.remove("is-complete");
+          autoclaveConsole.classList.remove("is-open");
+          autoclaveConsole.setAttribute("aria-hidden", "true");
         } else {
           objectiveText.textContent = "Sterilization parameters failed";
           footerStatus.textContent = "RECALIBRATE CHAMBER";

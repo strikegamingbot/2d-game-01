@@ -95,6 +95,21 @@
           <button type="button" data-key="ArrowDown" aria-label="Move down">↓</button>
           <button type="button" data-key="ArrowRight" aria-label="Move right">→</button>
         </div>
+        <div class="level-intro" id="level-intro" aria-live="polite" aria-hidden="true">
+          <p>EXPEDITION 09 // TWO-NODE LEVEL</p>
+          <h2><span>INTRODUCTION</span> NODE LINK</h2>
+          <div class="node-route" aria-label="Level route">
+            <div class="node-marker is-active"><i>01</i><b>NODE I</b><span>CHAMBER ACCESS</span></div>
+            <div class="route-line"><i></i></div>
+            <div class="node-marker" id="node-two-marker"><i>02</i><b>NODE II</b><span>PRESSURE JUNCTION</span></div>
+          </div>
+          <button type="button" id="level-intro-close">BEGIN NODE I <span>→</span></button>
+        </div>
+        <div class="node-hud" id="node-hud" aria-label="Two-node progress">
+          <div class="node-hud-item is-active" id="node-one-hud"><span>01</span><b>NODE I</b></div>
+          <i></i>
+          <button type="button" class="node-hud-item" id="node-two-hud" aria-label="Activate Node II"><span>02</span><b>NODE II</b></button>
+        </div>
         <aside class="autoclave-console" id="autoclave-console" aria-label="Autoclave control console" aria-hidden="true">
           <div class="console-header">
             <div>
